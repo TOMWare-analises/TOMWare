@@ -1,0 +1,509 @@
+#!/usr/bin/env python3
+"""
+TOMWare.M — Hybrid 2-Phase Orchestrator (Static Triage -> Dynamic Interception)
+
+Interactive research-grade terminal checklist:
+  - Live step-by-step status with green [✓] OK, red [✗] ERROR, and yellow [!] EVASION
+  - Prints every static & dynamic evasive technique detected, its taxonomy module,
+    MITRE ATT&CK TA0005 mapping, and the exact TOMWare.M countermeasure activated
+  - Preserves full Schema v2 hybrid_report.json output and CLI compatibility
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Tuple
+
+from tomware_static_triage import analyze_pe_bytes, read_sample_bytes
+
+
+# ---------------------------------------------------------------------------
+# Terminal Styling (ANSI VT100 — works on Windows PowerShell/Terminal & Unix)
+# ---------------------------------------------------------------------------
+
+class UI:
+    def __init__(self, use_color: bool = True) -> None:
+        self.use_color = use_color and self._enable_ansi()
+
+    @staticmethod
+    def _enable_ansi() -> bool:
+        if os.name == "nt":
+            try:
+                import ctypes
+                k32 = ctypes.windll.kernel32
+                handle = k32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+                mode = ctypes.c_uint32()
+                if k32.GetConsoleMode(handle, ctypes.byref(mode)):
+                    k32.SetConsoleMode(handle, mode.value | 0x0004)  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+                    return True
+            except Exception:
+                return False
+        return True
+
+    def _c(self, code: str, text: str) -> str:
+        if not self.use_color:
+            return text
+        return f"\033[{code}m{text}\033[0m"
+
+    def bold(self, text: str) -> str:
+        return self._c("1", text)
+
+    def green(self, text: str) -> str:
+        return self._c("92", text)
+
+    def red(self, text: str) -> str:
+        return self._c("91", text)
+
+    def yellow(self, text: str) -> str:
+        return self._c("93", text)
+
+    def cyan(self, text: str) -> str:
+        return self._c("96", text)
+
+    def dim(self, text: str) -> str:
+        return self._c("90", text)
+
+    def _safe_print(self, text: str) -> None:
+        try:
+            print(text, flush=True)
+        except UnicodeEncodeError:
+            enc = getattr(sys.stdout, "encoding", None) or "ascii"
+            safe = text.replace("✓", "OK").replace("✗", "X").replace("↳", "->").replace("—", "-")
+            print(safe.encode(enc, errors="replace").decode(enc, errors="replace"), flush=True)
+
+    def ok(self, msg: str) -> None:
+        self._safe_print(f"  {self.green('[✓]')} {msg}")
+
+    def err(self, msg: str, detail: str = "") -> None:
+        self._safe_print(f"  {self.red('[✗]')} {self.red(msg)}")
+        if detail:
+            for line in detail.strip().splitlines()[:6]:
+                self._safe_print(f"      {self.red('↳')} {line}")
+
+    def warn(self, msg: str) -> None:
+        self._safe_print(f"  {self.yellow('[!]')} {msg}")
+
+    def step(self, idx: int, total: int, title: str) -> None:
+        self._safe_print(f"\n{self.cyan(f'[{idx}/{total}]')} {self.bold(title)}")
+
+    def banner(self, title: str) -> None:
+        bar = "=" * 78
+        self._safe_print(f"\n{self.cyan(bar)}\n  {self.bold(title)}\n{self.cyan(bar)}")
+
+
+# ---------------------------------------------------------------------------
+# 19-Leaf Taxonomy -> Module, Countermeasure & MITRE ATT&CK TA0005 Catalog
+# ---------------------------------------------------------------------------
+
+TAXONOMY_CATALOG: Dict[str, Tuple[str, str, str, str]] = {
+    # leaf_key: (Human Name, Module, Countermeasure + Flag, MITRE ID)
+    "cache_signature":        ("Code-Cache RWX Signature Scan",    "Transp-Structural", "InstMemcmpMask / NtQueryVirtualMemory (-ms)", "T1497.001"),
+    "code_patterns":          ("DBI Code/Memory Pattern Scan",     "Transp-Structural", "InstMemcmpMask memcmp/str wrappers (-ms)",    "T1497.001"),
+    "command_line_arguments": ("Command-Line Launcher Inspection", "Transp-Structural", "SanitizePinEnvVars PEB CmdLine (-ms)",        "T1497.001"),
+    "dbi_fingerprints":       ("DBI DLL/Process Fingerprinting",   "Transp-Structural", "ProcessEnumMask + InstMemcmpMask (-ms)",      "T1497.001"),
+    "debug_flag":             ("PEB/Heap/Syscall Anti-Debug",      "Transp-Structural", "AntiDebugMask PEB & Syscalls (-ms)",          "T1622"),
+    "environment_variables":  ("PIN_* Environment Inspection",     "Transp-Structural", "SanitizePinEnvVars PEB Compaction (-ms)",     "T1497.001"),
+    "event_handles":          ("DBI IPC / Event / Mutex Probing",  "Transp-Structural", "ProcessEnumMask IPC Filtering (-ms)",         "T1497.001"),
+    "parent_process":         ("Parent Process (pin.exe) Check",   "Transp-Structural", "ProcessEnumMask Parent PID Spoof (-ms)",      "T1497.001"),
+    "process_handles":        ("Process & Handle Enumeration",     "Transp-Structural", "ProcessEnumMask Toolhelp/NtQuery (-ms)",      "T1057"),
+    "system_library_hooks":   ("System DLL Hook Integrity Check",  "Transp-Structural", "Zero-Patch JIT Interception (-ms)",           "T1562.001"),
+    "thread_local_storage":   ("TLS Callback / Slot Inspection",   "Transp-Structural", "AntiDebugMask TlsAlloc/TlsGetValue (-ms)",    "T1622"),
+    "unsupported_behaviors":  ("Anti-DBI Exception Traps (2D/F1)", "Transp-Temporal",   "AntiDebugMask Trap & Exception Handler (-mt)","T1497.001"),
+    "maximum_handles":        ("Process Handle-Count Anomaly",     "Transp-Temporal",   "ProcessEnumMask Handle Delta Norm. (-mt)",    "T1497.001"),
+    "memory_page_guard":      ("PAGE_GUARD Exception Tracking",    "Transp-Temporal",   "InstMemcmpMask PageGuard Tracker (-mt)",      "T1497.001"),
+    "ram_usage":              ("Working-Set RAM Overhead Check",   "Transp-Temporal",   "SkewMask RAM Delta Compensation (-mt)",       "T1497.001"),
+    "compiling_time":         ("JIT Compilation Latency (RDTSC)",  "Overhead",          "SkewMask RDTSC/JIT Cycle Clamp (-mo)",        "T1497.003"),
+    "cpu_time":               ("Process/Thread CPU-Time Skew",     "Overhead",          "SkewMask CPU/CycleTime Scaling (-mo)",        "T1497.003"),
+    "execution_time":         ("Execution/Sleep Timing Skew",      "Overhead",          "SkewMask 64-bit Monotonic Clock (-mo)",       "T1497.003"),
+    "loading_time":           ("DLL LoadLibrary Latency Check",    "Overhead",          "SkewMask Image-Load Absorption (-mo)",        "T1497.003"),
+}
+
+
+def _get_win_peak_mem_mb(handle: Any) -> float:
+    """Return PeakWorkingSetSize in MB for a Windows process handle (0.0 if unavailable)."""
+    if os.name != "nt" or not handle:
+        return 0.0
+    try:
+        import ctypes
+
+        class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+            _fields_ = [
+                ("cb", ctypes.c_uint32),
+                ("PageFaultCount", ctypes.c_uint32),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        counters = PROCESS_MEMORY_COUNTERS()
+        counters.cb = ctypes.sizeof(counters)
+        psapi = ctypes.WinDLL("psapi.dll")
+        if psapi.GetProcessMemoryInfo(ctypes.c_void_p(int(handle)), ctypes.byref(counters), counters.cb):
+            return round(counters.PeakWorkingSetSize / (1024.0 * 1024.0), 2)
+    except Exception:
+        pass
+    return 0.0
+
+
+def run_cmd(cmd: List[str], timeout_sec: int = 30) -> Dict[str, Any]:
+    t0 = time.perf_counter()
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout_sec)
+            peak_mb = _get_win_peak_mem_mb(getattr(proc, "_handle", None))
+            return {
+                "returncode": proc.returncode,
+                "stdout": stdout or "",
+                "stderr": stderr or "",
+                "timed_out": False,
+                "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "peak_mem_mb": peak_mb,
+                "error": "",
+            }
+        except subprocess.TimeoutExpired:
+            peak_mb = _get_win_peak_mem_mb(getattr(proc, "_handle", None))
+            proc.kill()
+            stdout, stderr = proc.communicate()
+            return {
+                "returncode": -1,
+                "stdout": stdout or "",
+                "stderr": stderr or "",
+                "timed_out": True,
+                "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+                "peak_mem_mb": peak_mb,
+                "error": f"Timeout apos {timeout_sec}s",
+            }
+    except FileNotFoundError as exc:
+        return {
+            "returncode": -2,
+            "stdout": "",
+            "stderr": str(exc),
+            "timed_out": False,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+            "peak_mem_mb": 0.0,
+            "error": f"Executavel nao encontrado: {exc}",
+        }
+    except Exception as exc:
+        return {
+            "returncode": -3,
+            "stdout": "",
+            "stderr": str(exc),
+            "timed_out": False,
+            "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 1),
+            "peak_mem_mb": 0.0,
+            "error": f"Falha ao executar processo: {exc}",
+        }
+
+
+def summarize_telemetry_by_module(events: Dict[str, Any]) -> Dict[str, Any]:
+    cov = events.get("taxonomy_coverage", {})
+    mapping = {
+        "Transp-Structural": cov.get("transparency_structural", {}),
+        "Transp-Temporal": cov.get("transparency_temporal", {}),
+        "Overhead": cov.get("overhead", {}),
+    }
+    summary: Dict[str, Any] = {}
+    for mod_name, leaves in mapping.items():
+        active_leaves = {}
+        total_intercepted = 0
+        total_mitigated = 0
+        total_target = 0
+        for leaf, stats in leaves.items():
+            inter = int(stats.get("intercepted", 0))
+            mit = int(stats.get("mitigated", 0))
+            tgt = int(stats.get("target_calls", 0))
+            total_intercepted += inter
+            total_mitigated += mit
+            total_target += tgt
+            if inter > 0 or mit > 0 or tgt > 0:
+                active_leaves[leaf] = stats
+        summary[mod_name] = {
+            "total_intercepted": total_intercepted,
+            "total_mitigated": total_mitigated,
+            "total_target_calls": total_target,
+            "active_leaves": active_leaves,
+        }
+    return summary
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="TOMWare.M Hybrid 2-Phase Orchestrator")
+    ap.add_argument("--sample", required=True, help="Path to target Windows PE executable (x64 or x86)")
+    ap.add_argument("--sample-args", default="", help="Space-separated arguments passed to the target executable")
+    ap.add_argument("--pin", required=True, help="Path to pin.exe")
+    ap.add_argument("--tomware-dll", required=True, help="Path to 64-bit TOMWare.dll")
+    ap.add_argument("--tomware-dll32", default="", help="Optional path to 32-bit TOMWare32.dll (auto-detected if omitted)")
+    ap.add_argument("--out-dir", default="hybrid_results", help="Output directory for JSON reports")
+    ap.add_argument("--modules", default="", help="Optional comma-separated module override: Transp-Structural,Transp-Temporal,Overhead")
+    ap.add_argument("--timeout", type=int, default=30, help="Per-run timeout in seconds")
+    ap.add_argument("--no-color", action="store_true", help="Disable ANSI terminal colors")
+    args = ap.parse_args()
+
+    ui = UI(use_color=not args.no_color)
+    ui.banner(f"TOMWare.M — Monitor Híbrido de Análise | Amostra: {os.path.basename(args.sample)}")
+
+    # ------------------------------------------------------------------
+    # STEP 1: Pre-flight validation checklist
+    # ------------------------------------------------------------------
+    ui.step(1, 6, "Validação de Pré-Requisitos do Experimento")
+    missing = False
+    for label, path_str in [
+        ("Binário Alvo (--sample)", args.sample),
+        ("Intel Pin (--pin)", args.pin),
+        ("Pintool TOMWare (--tomware-dll)", args.tomware_dll),
+    ]:
+        if Path(path_str).exists():
+            ui.ok(f"{label}: {path_str}")
+        else:
+            ui.err(f"{label} não encontrado: {path_str}")
+            missing = True
+    if missing:
+        ui.err("Execução abortada: corrija os caminhos acima antes de rodar.")
+        return 2
+
+    sample_args = args.sample_args.split() if args.sample_args.strip() else []
+    mod_to_flag = {
+        "Transp-Structural": "-ms", "ms": "-ms", "-ms": "-ms",
+        "Transp-Temporal": "-mt", "mt": "-mt", "-mt": "-mt",
+        "Overhead": "-mo", "mo": "-mo", "-mo": "-mo",
+    }
+    forced_flags: List[str] = []
+    if args.modules.strip():
+        for tok in args.modules.split(","):
+            tok = tok.strip()
+            if tok in mod_to_flag and mod_to_flag[tok] not in forced_flags:
+                forced_flags.append(mod_to_flag[tok])
+
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tag = Path(args.sample).stem
+    if sample_args:
+        tag += "_" + "_".join(a.lstrip("-") for a in sample_args if not a.startswith("--"))
+
+    # ------------------------------------------------------------------
+    # STEP 2: Phase 1 — Static Triage & Evasion Indicators
+    # ------------------------------------------------------------------
+    ui.step(2, 6, "Fase 1 — Triagem Estática e Identificação de Técnicas Evasivas")
+    print(f"================ [PHASE 1: STATIC TRIAGE] {args.sample} ================", flush=True)
+    try:
+        data = read_sample_bytes(args.sample)
+        triage = analyze_pe_bytes(data, os.path.basename(args.sample))
+    except Exception as exc:
+        ui.err("Falha na Triagem Estática do PE", str(exc))
+        return 3
+
+    triage_path = out_dir / f"{tag}_phase1_static.json"
+    triage_path.write_text(json.dumps(triage, indent=2), encoding="utf-8")
+    packers = triage.get("packers_detected", [])
+    packer_str = ", ".join(packers) if packers else "Nenhum detectado"
+    ui.ok(
+        f"PE analisado em memória | Arch={triage['arch']} | "
+        f"Entropia={triage['entropy']} | Empacotador/Protetor={packer_str} | "
+        f"Empacotado/Ofuscado={triage['is_packed_or_obfuscated']}"
+    )
+
+    high_ent_secs = [
+        f"{s['name']}({s['entropy']:.2f})"
+        for s in triage.get("sections", [])
+        if s.get("entropy", 0.0) >= 7.0
+    ]
+    if packers or high_ent_secs or triage.get("is_packed_or_obfuscated"):
+        ui.warn(
+            f"[EMPACOTADOR/OFUSCAÇÃO] Packers={packer_str} | "
+            f"Seções alta entropia={high_ent_secs if high_ent_secs else 'Nenhuma'} -> "
+            "evasões podem estar ocultas até o unpacking dinâmico."
+        )
+
+    static_found_any = False
+    for mod in ("Transp-Structural", "Transp-Temporal", "Overhead"):
+        m = triage["modules"][mod]
+        for tech_key, hits in m.get("indicators", {}).items():
+            static_found_any = True
+            norm_key = tech_key.split("/")[0].strip().lower().replace(" ", "_").replace("-", "_")
+            human, mod_label, cm_desc, mitre = TAXONOMY_CATALOG.get(
+                tech_key,
+                TAXONOMY_CATALOG.get(
+                    norm_key,
+                    (tech_key, mod, f"Contramedida do módulo {mod} ({m['flag']})", "TA0005"),
+                ),
+            )
+            sample_hits = ", ".join(hits[:8]) + ("..." if len(hits) > 8 else "")
+            ui.warn(
+                f"[ESTÁTICA] Técnica Evasiva: {ui.bold(human)} ({mitre})\n"
+                f"      ↳ APIs/Funções/Parâmetros : {sample_hits}\n"
+                f"      ↳ Contramedida            : {ui.green(cm_desc)} [{ui.cyan(mod_label)} {m['flag']}]"
+            )
+    if not static_found_any:
+        ui.ok("Nenhum indicador estático explícito de técnica evasiva encontrado na tabela de imports/strings.")
+
+    # ------------------------------------------------------------------
+    # STEP 3: Adaptive Module Planner
+    # ------------------------------------------------------------------
+    ui.step(3, 6, "Planejador Adaptativo — Seleção de Módulos e Contramedidas")
+    flags = forced_flags if forced_flags else triage["recommended_flags"]
+    if not flags:
+        flags = ["-ms", "-mt", "-mo"]
+    plan_source = "override manual (--modules)" if forced_flags else "planejamento automático (Fase 1)"
+    ui.ok(f"Modo de seleção: {plan_source} | Flags Fase 2: {ui.bold(' '.join(flags))}")
+    for mod in ("Transp-Structural", "Transp-Temporal", "Overhead"):
+        m = triage["modules"][mod]
+        active = m["flag"] in flags
+        badge = ui.green("ATIVADO ") if active else ui.dim("INATIVO ")
+        print(f"      • {mod:18s} ({m['flag']}) : [{badge}] | técnicas evasivas={list(m['indicators'].keys())}", flush=True)
+
+    # Select 32-bit vs 64-bit Pintool automatically based on Phase 1 PE arch
+    active_dll = args.tomware_dll
+    if triage.get("arch") == "x86":
+        candidates = []
+        if args.tomware_dll32:
+            candidates.append(Path(args.tomware_dll32))
+        dll64 = Path(args.tomware_dll)
+        candidates.extend([
+            dll64.parent / "TOMWare32.dll",
+            dll64.parent.parent.parent / "x86" / "Release" / "TOMWare32.dll",
+            dll64.parent.parent.parent / "Win32" / "Release" / "TOMWare.dll",
+        ])
+        found32 = next((str(c) for c in candidates if c.exists()), "")
+        if found32:
+            active_dll = found32
+            ui.ok(f"Binário 32-bit (x86) detectado -> Pintool 32-bit selecionado automaticamente: {active_dll}")
+        else:
+            ui.err(
+                "Binário 32-bit (x86) detectado, mas TOMWare32.dll não foi encontrada.",
+                "Informe --tomware-dll32 <caminho> ou compile Release|Win32."
+            )
+            return 4
+
+    # ------------------------------------------------------------------
+    # STEP 4: Phase 2 — Round 1 (Pin ONLY Baseline)
+    # ------------------------------------------------------------------
+    ui.step(4, 6, f"Fase 2 (Rodada 1/2) — Baseline Intel Pin ({triage.get('arch', 'x64')}) SEM Contramedidas")
+    print("================ [PHASE 2: DYNAMIC A/B INTERCEPTION] ================", flush=True)
+    round1_cmd = [args.pin, "-t", active_dll, "-q", "--", args.sample, *sample_args]
+    r1 = run_cmd(round1_cmd, timeout_sec=args.timeout)
+    if r1["timed_out"]:
+        ui.warn(f"Rodada 1 atingiu timeout ({args.timeout}s) | tempo={r1['elapsed_ms']}ms | mem_pico={r1['peak_mem_mb']}MB")
+    elif r1["returncode"] == 0:
+        ui.ok(f"Rodada 1 concluída | ExitCode=0 | tempo={r1['elapsed_ms']}ms | mem_pico={r1['peak_mem_mb']}MB")
+    else:
+        ui.err(f"Rodada 1 encerrada com ExitCode={r1['returncode']} | tempo={r1['elapsed_ms']}ms | mem_pico={r1['peak_mem_mb']}MB", r1["error"] or r1["stderr"])
+    for line in r1["stdout"].strip().splitlines():
+        print(f"    | {line}", flush=True)
+
+    # ------------------------------------------------------------------
+    # STEP 5: Phase 2 — Round 2 (Pin + TOMWare.M with Selected Modules)
+    # ------------------------------------------------------------------
+    ui.step(5, 6, f"Fase 2 (Rodada 2/2) — Intel Pin + TOMWare.M ({triage.get('arch', 'x64')} | {' '.join(flags)} -mc)")
+    events_path = out_dir / f"{tag}_phase2_events.json"
+    round2_cmd = [
+        args.pin, "-t", active_dll, *flags, "-mc", "-mcf", str(events_path), "-q",
+        "--", args.sample, *sample_args,
+    ]
+    r2 = run_cmd(round2_cmd, timeout_sec=args.timeout)
+    if r2["timed_out"]:
+        ui.warn(f"Rodada 2 atingiu timeout ({args.timeout}s) | tempo={r2['elapsed_ms']}ms | mem_pico={r2['peak_mem_mb']}MB")
+    elif r2["returncode"] == 0:
+        ui.ok(f"Rodada 2 concluída | ExitCode=0 | tempo={r2['elapsed_ms']}ms | mem_pico={r2['peak_mem_mb']}MB")
+    else:
+        ui.err(f"Rodada 2 encerrada com ExitCode={r2['returncode']} | tempo={r2['elapsed_ms']}ms | mem_pico={r2['peak_mem_mb']}MB", r2["error"] or r2["stderr"])
+    for line in r2["stdout"].strip().splitlines():
+        print(f"    | {line}", flush=True)
+
+    # Overhead comparison (Pin Baseline vs TOMWare.M)
+    t_delta = round(r2["elapsed_ms"] - r1["elapsed_ms"], 1)
+    t_ratio = round(r2["elapsed_ms"] / r1["elapsed_ms"], 2) if r1["elapsed_ms"] > 0 else 0.0
+    m_delta = round(r2["peak_mem_mb"] - r1["peak_mem_mb"], 2)
+    ui._safe_print(
+        f"\n  {ui.cyan('[OVERHEAD REAL: Pin Nativo vs TOMWare.M]')}\n"
+        f"    • Tempo   : Pin={r1['elapsed_ms']}ms | TOMWare.M={r2['elapsed_ms']}ms | Delta={t_delta:+.1f}ms ({t_ratio}x)\n"
+        f"    • Memória : Pin={r1['peak_mem_mb']}MB | TOMWare.M={r2['peak_mem_mb']}MB | Delta={m_delta:+.2f}MB"
+    )
+
+    # ------------------------------------------------------------------
+    # STEP 6: Runtime Evasion Breakdown, Correlation & Final Verdict
+    # ------------------------------------------------------------------
+    ui.step(6, 6, "Telemetria Dinâmica, Contramedidas Acionadas e Veredito Final")
+    events: Dict[str, Any] = {}
+    module_summary: Dict[str, Any] = {}
+    if events_path.exists():
+        try:
+            events = json.loads(events_path.read_text(encoding="utf-8"))
+            module_summary = summarize_telemetry_by_module(events)
+            ui.ok(f"Telemetria Schema v2 carregada: {events_path}")
+        except Exception as exc:
+            ui.err("Erro ao ler JSON de telemetria da Fase 2", str(exc))
+    else:
+        ui.err(f"Arquivo de telemetria não foi gerado: {events_path}")
+
+    print("\n================ [HYBRID SUMMARY BY MODULE] ================", flush=True)
+    runtime_evasions = 0
+    for mod in ("Transp-Structural", "Transp-Temporal", "Overhead"):
+        ms = module_summary.get(mod, {})
+        print(
+            f"  - {mod:18s}: intercepted={ms.get('total_intercepted', 0):5d} | "
+            f"mitigated={ms.get('total_mitigated', 0):5d} | "
+            f"target_calls={ms.get('total_target_calls', 0):3d} | "
+            f"tecnicas_evasivas={list(ms.get('active_leaves', {}).keys())}",
+            flush=True,
+        )
+        for leaf_key, stats in ms.get("active_leaves", {}).items():
+            tgt = int(stats.get("target_calls", 0))
+            sys_n = int(stats.get("system_calls", 0))
+            mit = int(stats.get("mitigated", 0))
+            dsys = int(stats.get("direct_syscalls", 0))
+            if tgt > 0 or dsys > 0:
+                runtime_evasions += 1
+                human, mod_label, cm_desc, mitre = TAXONOMY_CATALOG.get(
+                    leaf_key, (leaf_key, mod, mod, "TA0005")
+                )
+                ui.warn(
+                    f"[DINÂMICA] Técnica Confirmada no Alvo: {ui.bold(human)} ({leaf_key} | {mitre})\n"
+                    f"      ↳ Contramedida : {ui.green(cm_desc)} [{mod_label}]\n"
+                    f"      ↳ Métricas     : alvo={tgt} | ruído_SO={sys_n} | mitigadas={mit} | direct_syscalls={dsys}"
+                )
+
+    verdict = events.get("evasion_verdict", {})
+    if verdict.get("evasion_detected"):
+        ui.warn(
+            f"VEREDITO FINAL: {ui.bold('EVASÃO DETECTADA E CONTIDA')} | "
+            f"técnicas_alvo={verdict.get('distinct_target_techniques', 0)} | "
+            f"chamadas_alvo={verdict.get('total_target_evasion_calls', 0)} | "
+            f"ruído_SO_filtrado={verdict.get('total_system_noise_calls', 0)}"
+        )
+    elif events:
+        ui.ok(
+            f"VEREDITO FINAL: {ui.green('NENHUMA EVASÃO DO ALVO (COMPORTAMENTO BENIGNO / 0% FP)')} | "
+            f"ruído_SO_filtrado={verdict.get('total_system_noise_calls', 0)}"
+        )
+
+    report = {
+        "sample": args.sample,
+        "sample_args": args.sample_args,
+        "phase1_static_triage": triage,
+        "phase2_selected_flags": flags,
+        "phase2_round1_pin_only": {"returncode": r1["returncode"], "timed_out": r1["timed_out"], "elapsed_ms": r1["elapsed_ms"]},
+        "phase2_round2_tomware": {"returncode": r2["returncode"], "timed_out": r2["timed_out"], "elapsed_ms": r2["elapsed_ms"]},
+        "phase2_module_actions": module_summary,
+        "evasion_verdict": verdict,
+    }
+    report_path = out_dir / f"{tag}_hybrid_report.json"
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    ui.ok(f"Relatório híbrido salvo em: {report_path}")
+    print("  Evasion Verdict:", json.dumps(report["evasion_verdict"]), flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

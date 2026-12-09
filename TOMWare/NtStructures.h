@@ -141,10 +141,10 @@ typedef enum _PROCESSINFOCLASS
     ProcessAffinityMask, // (q >WIN7)s: KAFFINITY, qs: GROUP_AFFINITY
     ProcessPriorityBoost, // qs: ULONG
     ProcessDeviceMap, // qs: PROCESS_DEVICEMAP_INFORMATION, PROCESS_DEVICEMAP_INFORMATION_EX
-    ProcessSessionInformation, // q: PROCESS_SESSION_INFORMATION // Themida antianalisys, й antidebug?
+    ProcessSessionInformation, // q: PROCESS_SESSION_INFORMATION // RESEARCH_BACKLOG Themida Ч no oracle/spoof yet
     ProcessForegroundInformation, // s: PROCESS_FOREGROUND_BACKGROUND
-    ProcessWow64Information, // q: ULONG_PTR // Themida antianalisys, й antidebug? Pesquisar mais
-    ProcessImageFileName, // q: UNICODE_STRING // Themida antianalisys, й antidebug? Pesquisar mais e ver o processamento posterior se tem algum tratamento para nomes de arquivos ou processos 
+    ProcessWow64Information, // q: ULONG_PTR // RESEARCH_BACKLOG Themida/WoW64 Ч no handler (needs 32-bit oracle)
+    ProcessImageFileName, // q: UNICODE_STRING // RESEARCH_BACKLOG Themida Ч pin hide via SystemProcessInformation/NtOpenProcess today
     ProcessLUIDDeviceMapsEnabled, // q: ULONG
     ProcessBreakOnTermination, // qs: ULONG
     ProcessDebugObjectHandle, // q: HANDLE // 30 // Debug present
@@ -154,10 +154,10 @@ typedef enum _PROCESSINFOCLASS
     ProcessExecuteFlags, // qs: ULONG (MEM_EXECUTE_OPTION_*)
     ProcessTlsInformation, // PROCESS_TLS_INFORMATION // ProcessResourceManagement
     ProcessCookie, // q: ULONG
-    ProcessImageInformation, // q: SECTION_IMAGE_INFORMATION // Themida antianalisys, й antidebug? Pesquisar mais
+    ProcessImageInformation, // q: SECTION_IMAGE_INFORMATION // RESEARCH_BACKLOG Themida Ч no handler
     ProcessCycleTime, // q: PROCESS_CYCLE_TIME_INFORMATION // since VISTA
     ProcessPagePriority, // qs: PAGE_PRIORITY_INFORMATION
-    ProcessInstrumentationCallback, // s: PVOID or PROCESS_INSTRUMENTATION_CALLBACK_INFORMATION // 40  // Debug present
+    ProcessInstrumentationCallback, // s: PVOID or PROCESS_INSTRUMENTATION_CALLBACK_INFORMATION // 40 // RESEARCH_BACKLOG Ч risky vs Pin; no campaign signal
     ProcessThreadStackAllocation, // s: PROCESS_STACK_ALLOCATION_INFORMATION, PROCESS_STACK_ALLOCATION_INFORMATION_EX
     ProcessWorkingSetWatchEx, // q: PROCESS_WS_WATCH_INFORMATION_EX[]; s: void
     ProcessImageFileNameWin32, // q: UNICODE_STRING
@@ -165,11 +165,11 @@ typedef enum _PROCESSINFOCLASS
     ProcessAffinityUpdateMode, // qs: PROCESS_AFFINITY_UPDATE_MODE
     ProcessMemoryAllocationMode, // qs: PROCESS_MEMORY_ALLOCATION_MODE
     ProcessGroupInformation, // q: USHORT[]
-    ProcessTokenVirtualizationEnabled, // s: ULONG  // pode ser antidebug? Pesquisar mais
+    ProcessTokenVirtualizationEnabled, // s: ULONG // RESEARCH_BACKLOG Ч no oracle
     ProcessConsoleHostProcess, // qs: ULONG_PTR // ProcessOwnerInformation
     ProcessWindowInformation, // q: PROCESS_WINDOW_INFORMATION // 50
     ProcessHandleInformation, // q: PROCESS_HANDLE_SNAPSHOT_INFORMATION // since WIN8
-    ProcessMitigationPolicy, // s: PROCESS_MITIGATION_POLICY_INFORMATION // Themida antianalisys, й antidebug? Pesquisar mais
+    ProcessMitigationPolicy, // s: PROCESS_MITIGATION_POLICY_INFORMATION // RESEARCH_BACKLOG Themida Ч no spoof without oracle
     ProcessDynamicFunctionTableInformation, // s: PROCESS_DYNAMIC_FUNCTION_TABLE_INFORMATION
     ProcessHandleCheckingMode, // qs: ULONG; s: 0 disables, otherwise enables
     ProcessKeepAliveCount, // q: PROCESS_KEEPALIVE_COUNT_INFORMATION
@@ -203,7 +203,7 @@ typedef enum _PROCESSINFOCLASS
     ProcessManageWritesToExecutableMemory, // MANAGE_WRITES_TO_EXECUTABLE_MEMORY // since REDSTONE3
     ProcessCaptureTrustletLiveDump,
     ProcessTelemetryCoverage, // q: TELEMETRY_COVERAGE_HEADER; s: TELEMETRY_COVERAGE_POINT
-    ProcessEnclaveInformation, // Themida antianalisys, й antidebug? Pesquisar mais <-----------------
+    ProcessEnclaveInformation, // RESEARCH_BACKLOG Themida Ч no spoof without dedicated oracle
     ProcessEnableReadWriteVmLogging, // qs: PROCESS_READWRITEVM_LOGGING_INFORMATION
     ProcessUptimeInformation, // q: PROCESS_UPTIME_INFORMATION
     ProcessImageSection, // q: HANDLE
@@ -233,22 +233,11 @@ typedef enum _PROCESSINFOCLASS
 } PROCESSINFOCLASS;
 
 ///*
-//classes usadas para detecзгo de debug e antianalise:
-//    ProcessBasicInformation, // q: PROCESS_BASIC_INFORMATION, PROCESS_EXTENDED_BASIC_INFORMATION // Themida antianalisys, й antidebug?
-//    ProcessQuotaLimits, // qs: QUOTA_LIMITS, QUOTA_LIMITS_EX // Themida antianalisys, й antidebug?
-//    ProcessVmCounters, // q: VM_COUNTERS, VM_COUNTERS_EX, VM_COUNTERS_EX2 // Themida antianalisys, й antidebug?
-//    ProcessDebugPort, // q: HANDLE // Debug present
-//    ProcessSessionInformation, // q: PROCESS_SESSION_INFORMATION // Themida antianalisys, й antidebug?
-//    ProcessWow64Information, // q: ULONG_PTR // Themida antianalisys, й antidebug? Pesquisar mais
-//    ProcessImageFileName, // q: UNICODE_STRING // Themida antianalisys, й antidebug? Pesquisar mais e ver o processamento posterior se tem algum tratamento para nomes de arquivos ou processos
-//    ProcessDebugObjectHandle, // q: HANDLE // 30 // Debug present
-//    ProcessDebugFlags, // qs: ULONG // Debug present
-//    ProcessImageInformation, // q: SECTION_IMAGE_INFORMATION // Themida antianalisys, й antidebug? Pesquisar mais
-//    ProcessInstrumentationCallback, // s: PVOID or PROCESS_INSTRUMENTATION_CALLBACK_INFORMATION // 40  // Debug present
-//    ProcessTokenVirtualizationEnabled, // s: ULONG  // pode ser antidebug? Pesquisar mais
-//    ProcessMitigationPolicy, // s: PROCESS_MITIGATION_POLICY_INFORMATION // Themida antianalisys, й antidebug? Pesquisar mais
-//    ProcessEnclaveInformation, // Themida antianalisys, й antidebug? Pesquisar mais <-----------------
-//
+// RESEARCH_BACKLOG Ч Themida/anti-analysis PROCESSINFOCLASS notes (do NOT spoof
+// without a dedicated oracle + FP audit). Handled today elsewhere:
+//   DebugPort/Object/Flags ? AntiDebugMask; VmCounters ? SkewMask; BasicInformation PPID ? ProcessEnumMask.
+// Open: Wow64Information, ImageFileName, ImageInformation, InstrumentationCallback,
+//       TokenVirtualizationEnabled, MitigationPolicy, EnclaveInformation, Session/Quota.
 //*/
 
 typedef CHAR* PCHAR, * LPCH, * PCH;
@@ -353,8 +342,8 @@ typedef struct _PROCESS_BASIC_INFORMATION {
 } PROCESS_BASIC_INFORMATION;
 
 
-typedef double LONGLONG;
-typedef double ULONGLONG;
+typedef int64_t LONGLONG;
+typedef uint64_t ULONGLONG;
 typedef LONGLONG* PLONGLONG;
 typedef ULONGLONG* PULONGLONG;
 typedef LONGLONG USN;
@@ -899,6 +888,128 @@ typedef enum _THREADINFOCLASS {
     MaxThreadInfoClass,
 } THREADINFOCLASS;
 
-// END THREDS
+// END THREADS
+
+// Additional NT status codes and runtime syscall structures (TOMWare v2)
+#ifndef STATUS_INFO_LENGTH_MISMATCH
+#define STATUS_INFO_LENGTH_MISMATCH ((NTSTATUS)0xC0000004L)
+#endif
+#ifndef STATUS_INVALID_CID
+#define STATUS_INVALID_CID ((NTSTATUS)0xC000000BL)
+#endif
+#ifndef STATUS_INVALID_PARAMETER
+#define STATUS_INVALID_PARAMETER ((NTSTATUS)0xC000000DL)
+#endif
+#ifndef STATUS_OBJECT_NAME_NOT_FOUND
+#define STATUS_OBJECT_NAME_NOT_FOUND ((NTSTATUS)0xC0000034L)
+#endif
+#ifndef STATUS_INVALID_ADDRESS
+#define STATUS_INVALID_ADDRESS ((NTSTATUS)0xC0000141L)
+#endif
+#ifndef STATUS_PORT_NOT_SET
+#define STATUS_PORT_NOT_SET ((NTSTATUS)0xC0000353L)
+#endif
+
+typedef enum _TOMWARE_MEMORY_INFORMATION_CLASS {
+    TomwareMemoryBasicInformation = 0,
+    TomwareMemoryWorkingSetInformation = 1,
+    TomwareMemoryMappedFilenameInformation = 2,
+    TomwareMemoryRegionInformation = 3
+} TOMWARE_MEMORY_INFORMATION_CLASS;
+
+typedef struct _TOMWARE_CLIENT_ID {
+    HANDLE UniqueProcess;
+    HANDLE UniqueThread;
+} TOMWARE_CLIENT_ID, * PTOMWARE_CLIENT_ID;
+
+typedef struct _TOMWARE_KERNEL_USER_TIMES {
+    int64_t CreateTime;
+    int64_t ExitTime;
+    int64_t KernelTime;
+    int64_t UserTime;
+} TOMWARE_KERNEL_USER_TIMES, * PTOMWARE_KERNEL_USER_TIMES;
+
+typedef struct _TOMWARE_VM_COUNTERS_EX {
+    SIZE_T PeakVirtualSize;
+    SIZE_T VirtualSize;
+    ULONG PageFaultCount;
+    SIZE_T PeakWorkingSetSize;
+    SIZE_T WorkingSetSize;
+    SIZE_T QuotaPeakPagedPoolUsage;
+    SIZE_T QuotaPagedPoolUsage;
+    SIZE_T QuotaPeakNonPagedPoolUsage;
+    SIZE_T QuotaNonPagedPoolUsage;
+    SIZE_T PagefileUsage;
+    SIZE_T PeakPagefileUsage;
+    SIZE_T PrivateUsage;
+} TOMWARE_VM_COUNTERS_EX, * PTOMWARE_VM_COUNTERS_EX;
+
+typedef struct _TOMWARE_SYSTEM_KERNEL_DEBUGGER_INFORMATION {
+    BYTE KernelDebuggerEnabled;
+    BYTE KernelDebuggerNotPresent;
+} TOMWARE_SYSTEM_KERNEL_DEBUGGER_INFORMATION, * PTOMWARE_SYSTEM_KERNEL_DEBUGGER_INFORMATION;
+
+typedef struct _TOMWARE_SYSTEM_PROCESS_INFORMATION {
+    ULONG NextEntryOffset;
+    ULONG NumberOfThreads;
+    int64_t WorkingSetPrivateSize;
+    ULONG HardFaultCount;
+    ULONG NumberOfThreadsHighWatermark;
+    uint64_t CycleTime;
+    int64_t CreateTime;
+    int64_t UserTime;
+    int64_t KernelTime;
+    UNICODE_STRING ImageName;
+    LONG BasePriority;
+    HANDLE UniqueProcessId;
+    HANDLE InheritedFromUniqueProcessId;
+    ULONG HandleCount;
+    ULONG SessionId;
+    ULONG_PTR UniqueProcessKey;
+    SIZE_T PeakVirtualSize;
+    SIZE_T VirtualSize;
+    ULONG PageFaultCount;
+    SIZE_T PeakWorkingSetSize;
+    SIZE_T WorkingSetSize;
+    SIZE_T QuotaPeakPagedPoolUsage;
+    SIZE_T QuotaPagedPoolUsage;
+    SIZE_T QuotaPeakNonPagedPoolUsage;
+    SIZE_T QuotaNonPagedPoolUsage;
+    SIZE_T PagefileUsage;
+    SIZE_T PeakPagefileUsage;
+    SIZE_T PrivatePageCount;
+} TOMWARE_SYSTEM_PROCESS_INFORMATION, * PTOMWARE_SYSTEM_PROCESS_INFORMATION;
+
+typedef struct _TOMWARE_SYSTEM_HANDLE_TABLE_ENTRY_INFO {
+    USHORT UniqueProcessId;
+    USHORT CreatorBackTraceIndex;
+    UCHAR ObjectTypeIndex;
+    UCHAR HandleAttributes;
+    USHORT HandleValue;
+    PVOID Object;
+    ULONG GrantedAccess;
+} TOMWARE_SYSTEM_HANDLE_TABLE_ENTRY_INFO, * PTOMWARE_SYSTEM_HANDLE_TABLE_ENTRY_INFO;
+
+typedef struct _TOMWARE_SYSTEM_HANDLE_INFORMATION {
+    ULONG NumberOfHandles;
+    TOMWARE_SYSTEM_HANDLE_TABLE_ENTRY_INFO Handles[1];
+} TOMWARE_SYSTEM_HANDLE_INFORMATION, * PTOMWARE_SYSTEM_HANDLE_INFORMATION;
+
+typedef struct _TOMWARE_SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX {
+    PVOID Object;
+    ULONG_PTR UniqueProcessId;
+    ULONG_PTR HandleValue;
+    ULONG GrantedAccess;
+    USHORT CreatorBackTraceIndex;
+    USHORT ObjectTypeIndex;
+    ULONG HandleAttributes;
+    ULONG Reserved;
+} TOMWARE_SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX, * PTOMWARE_SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX;
+
+typedef struct _TOMWARE_SYSTEM_HANDLE_INFORMATION_EX {
+    ULONG_PTR NumberOfHandles;
+    ULONG_PTR Reserved;
+    TOMWARE_SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX Handles[1];
+} TOMWARE_SYSTEM_HANDLE_INFORMATION_EX, * PTOMWARE_SYSTEM_HANDLE_INFORMATION_EX;
 
 #endif // NT_STRUCTURES_H

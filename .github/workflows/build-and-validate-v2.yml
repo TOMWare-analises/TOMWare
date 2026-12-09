@@ -1,0 +1,371 @@
+name: TOMWare.M — Build & Taxonomy Validation (Windows x64)
+
+on:
+  push:
+    branches:
+      - phd-v2-framework
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-and-validate:
+    runs-on: windows-2022
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Restore Intel Pin 3.28 MSVC x64 from repo history (commit 13cf226)
+        shell: pwsh
+        run: |
+          git checkout 13cf226 -- pin/
+          if (-not (Test-Path ".\pin\pin.exe")) { throw "pin.exe not found after restore!" }
+          Write-Host "Pin 3.28 restored OK: $(Resolve-Path .\pin\pin.exe)"
+
+      - name: Align Windows SDK path & PlatformToolset for runner
+        shell: pwsh
+        run: |
+          $sdkRoot = "C:\Program Files (x86)\Windows Kits\10\Include"
+          $sdkVer = (Get-ChildItem -Path $sdkRoot -Directory | Where-Object { $_.Name -like "10.*" } | Sort-Object Name -Descending | Select-Object -First 1).Name
+          if (-not $sdkVer) { throw "No Windows 10/11 SDK found in $sdkRoot" }
+          $umPath = "C:/Program Files (x86)/Windows Kits/10/Include/$sdkVer/um"
+          Write-Host "Detected Windows SDK um path: $umPath"
+
+          $projPath = ".\TOMWare\TOMWare.vcxproj"
+          $xml = Get-Content -Path $projPath -Raw
+          $xml = $xml -replace "_WINDOWS_H_PATH_=C:/Program Files \(x86\)/Windows Kits/10/Include/[^;]+/um", "_WINDOWS_H_PATH_=$umPath"
+
+          # Use v142 if installed; otherwise fall back to v143 on windows-2022 runner
+          $v142Exists = Test-Path "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\MSBuild\Microsoft\VC\v160"
+          if (-not $v142Exists) {
+            Write-Host "Toolset v142 not present on runner; using v143 for CI build."
+            $xml = $xml -replace "<PlatformToolset>v142</PlatformToolset>", "<PlatformToolset>v143</PlatformToolset>"
+          }
+          Set-Content -Path $projPath -Value $xml -Encoding UTF8
+
+      - name: Setup MSVC x64 Developer Environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Build TOMWare.dll (Release | x64 & Win32/x86)
+        shell: pwsh
+        run: |
+          msbuild TOMWare\TOMWare.vcxproj /p:Configuration=Release /p:Platform=x64 /m /nologo /v:minimal
+          if (Test-Path ".\TOMWare\x64\Release\TOMWare.dll") {
+            New-Item -ItemType Directory -Force -Path ".\x64\Release" | Out-Null
+            Copy-Item ".\TOMWare\x64\Release\TOMWare.dll" ".\x64\Release\TOMWare.dll" -Force
+          }
+          if (-not (Test-Path ".\x64\Release\TOMWare.dll")) {
+            throw "TOMWare.dll (x64) was not produced!"
+          }
+          Get-FileHash ".\x64\Release\TOMWare.dll" -Algorithm SHA256 | Format-List
+
+          msbuild TOMWare\TOMWare.vcxproj /p:Configuration=Release /p:Platform=Win32 /m /nologo /v:minimal
+          New-Item -ItemType Directory -Force -Path ".\x86\Release" | Out-Null
+          if (Test-Path ".\Win32\Release\TOMWare.dll") {
+            Copy-Item ".\Win32\Release\TOMWare.dll" ".\x86\Release\TOMWare32.dll" -Force
+          } elseif (Test-Path ".\TOMWare\Win32\Release\TOMWare.dll") {
+            Copy-Item ".\TOMWare\Win32\Release\TOMWare.dll" ".\x86\Release\TOMWare32.dll" -Force
+          }
+          if (-not (Test-Path ".\x86\Release\TOMWare32.dll")) {
+            throw "TOMWare32.dll (x86/Win32) was not produced!"
+          }
+          Get-FileHash ".\x86\Release\TOMWare32.dll" -Algorithm SHA256 | Format-List
+
+      - name: Build TestTaxonomySuite & EvasiveMalwareSim (x64 & x86)
+        shell: cmd
+        run: |
+          cl /O2 /MD /Oi- /EHsc /W3 /nologo experiment\apps\src\TestTaxonomySuite\TestTaxonomySuite.cpp /Fe:experiment\apps\oracles\TestTaxonomySuite.exe /link psapi.lib winmm.lib
+          cl /O2 /MD /Oi- /EHsc /W3 /nologo experiment\apps\src\EvasiveMalwareSim\EvasiveMalwareSim.cpp /Fe:experiment\apps\oracles\EvasiveMalwareSim.exe /link psapi.lib winmm.lib advapi32.lib iphlpapi.lib
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars32.bat"
+          cl /O2 /MD /Oi- /EHsc /W3 /nologo experiment\apps\src\TestTaxonomySuite\TestTaxonomySuite.cpp /Fe:experiment\apps\oracles\TestTaxonomySuite32.exe /link psapi.lib winmm.lib
+          cl /O2 /MD /Oi- /EHsc /W3 /nologo experiment\apps\src\EvasiveMalwareSim\EvasiveMalwareSim.cpp /Fe:experiment\apps\oracles\EvasiveMalwareSim32.exe /link psapi.lib winmm.lib advapi32.lib iphlpapi.lib
+
+      - name: Run 19-Leaf Taxonomy Validation (Native vs Pin Baseline vs TOMWare.M -da)
+        shell: pwsh
+        run: |
+          $out = ".\ci_results"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+
+          Write-Host "================ [1] NATIVE ================" -ForegroundColor Cyan
+          .\experiment\apps\oracles\TestTaxonomySuite.exe --json "$out\taxonomy_native.json"
+
+          Write-Host "`n================ [2] PIN BASELINE (modules OFF) ================" -ForegroundColor Yellow
+          .\pin\pin.exe -t .\x64\Release\TOMWare.dll -q -- .\experiment\apps\oracles\TestTaxonomySuite.exe --json "$out\taxonomy_pin_baseline.json"
+
+          Write-Host "`n================ [3] PIN + TOMWare.M (-da -mc) ================" -ForegroundColor Green
+          .\pin\pin.exe -t .\x64\Release\TOMWare.dll -da -mc -mcf "$out\taxonomy_module_events.json" -q -- .\experiment\apps\oracles\TestTaxonomySuite.exe --json "$out\taxonomy_tomware_da.json"
+
+          Write-Host "`n================ [4] ONE-BY-ONE COUNTERMEASURE A/B PROTOCOL ================" -ForegroundColor Magenta
+          $abMatrix = @(
+            @{ Name = "AntiDebugMask (-dd)";      Flag = "-dd"; Profile = "evade_debug" },
+            @{ Name = "SanitizePinEnvVars (-de)"; Flag = "-de"; Profile = "evade_env"   },
+            @{ Name = "ProcessEnumMask (-dp)";    Flag = "-dp"; Profile = "evade_proc"  },
+            @{ Name = "InstMemcmpMask (-dm)";     Flag = "-dm"; Profile = "evade_mem"   },
+            @{ Name = "SkewMask (-do)";           Flag = "-do"; Profile = "evade_time"  },
+            @{ Name = "DefendAll (-da) Packer";   Flag = "-da"; Profile = "packer"      },
+            @{ Name = "DefendAll (-da) APT";      Flag = "-da"; Profile = "apt_loader"  },
+            @{ Name = "DefendAll (-da) VMP-Adv";  Flag = "-da"; Profile = "vmp_advanced"},
+            @{ Name = "DefendAll (-da) Benign";   Flag = "-da"; Profile = "benign"      },
+            @{ Name = "AntiVM (-da) SMBIOS/Reg/CPUID/Firmware"; Flag = "-da"; Profile = "antivm" }
+          )
+          foreach ($item in $abMatrix) {
+            $prof = $item.Profile
+            $flag = $item.Flag
+            Write-Host "`n>>> [$($item.Name)] | Sample: $prof" -ForegroundColor Yellow
+            $r1Log = "$out\ab_${prof}_r1.txt"
+            $r2Log = "$out\ab_${prof}_r2.txt"
+            Write-Host "  [Round 1] Pin ONLY (no countermeasure):"
+            & .\pin\pin.exe -t .\x64\Release\TOMWare.dll -q -- .\experiment\apps\oracles\EvasiveMalwareSim.exe --profile $prof *> $r1Log
+            Get-Content $r1Log | ForEach-Object { Write-Host $_ }
+            Write-Host "  [Round 2] Pin + TOMWare ($flag -mc):"
+            & .\pin\pin.exe -t .\x64\Release\TOMWare.dll $flag -mc -mcf "$out\ab_${prof}_events.json" -q -- .\experiment\apps\oracles\EvasiveMalwareSim.exe --profile $prof *> $r2Log
+            Get-Content $r2Log | ForEach-Object { Write-Host $_ }
+            # Flatten DETECTED_BY lines explicitly (avoid PS array unwrap quirks)
+            [string[]]$g1 = @(Get-Content $r1Log | ForEach-Object {
+              if ($_ -match 'DETECTED_BY=(.+)$') { [string]$Matches[1].Trim() }
+            } | Where-Object { $_ -ne $null -and $_ -ne '' })
+            [string[]]$g2 = @(Get-Content $r2Log | ForEach-Object {
+              if ($_ -match 'DETECTED_BY=(.+)$') { [string]$Matches[1].Trim() }
+            } | Where-Object { $_ -ne $null -and $_ -ne '' })
+            [string[]]$cleared = @($g1 | Where-Object { $g2 -notcontains $_ })
+            [string[]]$remaining = @($g2)
+            Write-Host ("  [GATE TRIAGE $prof] Pin=$($g1.Length) gates | TOMWare=$($g2.Length) gates | cleared=$($cleared.Length) | remaining=$($remaining.Length)") -ForegroundColor Cyan
+            if ($cleared.Length -gt 0) { Write-Host ("    cleared  : " + ($cleared -join ", ")) -ForegroundColor Green }
+            if ($remaining.Length -gt 0) { Write-Host ("    remaining: " + ($remaining -join ", ")) -ForegroundColor Yellow }
+            elseif ($g1.Length -gt 0) { Write-Host "    all_cleared: PAYLOAD should execute under TOMWare" -ForegroundColor Green }
+            [ordered]@{
+              profile = $prof
+              flag = $flag
+              pin_failed_gates = $g1
+              tomware_failed_gates = $g2
+              cleared_by_tomware = $cleared
+              remaining_after_tomware = $remaining
+            } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "$out\ab_${prof}_gates.json"
+            if (Test-Path "$out\ab_${prof}_events.json") {
+              $ev = (Get-Content "$out\ab_${prof}_events.json" -Raw | ConvertFrom-Json).evasion_verdict
+              Write-Host ("  Evasion Verdict [$prof / $flag]: " + ($ev | ConvertTo-Json -Compress))
+            }
+          }
+
+          Write-Host "`n================ [5] ORIGINAL PAPER ORACLES A/B (Pin-only vs TOMWare.M) ================" -ForegroundColor Cyan
+          $origOracles = @(
+            @{ Name = "TestAntiDebug.exe (-dd)";       Exe = ".\experiment\apps\oracles\TestAntiDebug.exe";       Flag = "-dd" },
+            @{ Name = "TestGetEnvironments.exe (-de)"; Exe = ".\experiment\apps\oracles\TestGetEnvironments.exe"; Flag = "-de" },
+            @{ Name = "TestProcessEnum.exe (-dp)";     Exe = ".\experiment\apps\oracles\TestProcessEnum.exe";     Flag = "-dp" },
+            @{ Name = "TestMemoryScan.exe (-dm)";      Exe = ".\experiment\apps\oracles\TestMemoryScan.exe";      Flag = "-dm" },
+            @{ Name = "TestOverhead.exe (-do)";        Exe = ".\experiment\apps\oracles\TestOverhead.exe";        Flag = "-do" }
+          )
+          foreach ($o in $origOracles) {
+            if (Test-Path $o.Exe) {
+              Write-Host "`n>>> [$($o.Name)]" -ForegroundColor Yellow
+              Write-Host "  [Round 1] Pin ONLY:"
+              & .\pin\pin.exe -t .\x64\Release\TOMWare.dll -q -- $o.Exe
+              Write-Host "  [Round 2] Pin + TOMWare ($($o.Flag) -mc):"
+              $tag = [System.IO.Path]::GetFileNameWithoutExtension($o.Exe)
+              & .\pin\pin.exe -t .\x64\Release\TOMWare.dll $o.Flag -mc -mcf "$out\orig_${tag}_events.json" -q -- $o.Exe
+              if (Test-Path "$out\orig_${tag}_events.json") {
+                $ev = (Get-Content "$out\orig_${tag}_events.json" -Raw | ConvertFrom-Json).evasion_verdict
+                Write-Host ("  Evasion Verdict [$tag]: " + ($ev | ConvertTo-Json -Compress))
+              }
+            }
+          }
+
+          Write-Host "`n================ [6] REAL BENIGN BINARIES (samples/benign/*.exe — False Positive Check) ================" -ForegroundColor Cyan
+          $benignSamples = Get-ChildItem ".\samples\benign\*.exe" | Select-Object -First 5
+          foreach ($b in $benignSamples) {
+            $tag = $b.BaseName.Substring(0, 12)
+            Write-Host "`n>>> [Benign Real Binary] $tag..." -ForegroundColor Green
+            $p = Start-Process -FilePath ".\pin\pin.exe" -ArgumentList @("-t", ".\x64\Release\TOMWare.dll", "-da", "-mc", "-mcf", "$out\benign_${tag}_events.json", "-q", "--", $b.FullName) -PassThru -NoNewWindow
+            if (-not $p.WaitForExit(10000)) {
+              try { $p.Kill($true) } catch {}
+              Write-Host "  (terminated after 10s timeout)"
+            } else {
+              Write-Host "  ExitCode=$($p.ExitCode)"
+            }
+            if (Test-Path "$out\benign_${tag}_events.json") {
+              $ev = (Get-Content "$out\benign_${tag}_events.json" -Raw | ConvertFrom-Json).evasion_verdict
+              Write-Host ("  Evasion Verdict [$tag]: " + ($ev | ConvertTo-Json -Compress))
+            }
+          }
+
+          Write-Host "`n================ [7] HYBRID 2-PHASE PIPELINE (Phase 1 Static -> Phase 2 Dynamic) ================" -ForegroundColor Magenta
+          # Orchestrator exits 10–13 are harness failures (timeout/infra/parse/mcf) — must not soft-skip.
+          $hybridHarnessFails = New-Object System.Collections.Generic.List[string]
+          function Invoke-HybridOrch([string]$Label, [string[]]$PyArgs) {
+            Write-Host ">>> hybrid: $Label" -ForegroundColor Yellow
+            & python @PyArgs
+            $rc = $LASTEXITCODE
+            if ($rc -ne 0) {
+              $script:hybridHarnessFails.Add("${Label}: exit=$rc")
+              Write-Host "  [FAIL] hybrid orchestrator $Label exit=$rc (0 expected; 10=timeout 11=infra 12=parse 13=mcf)" -ForegroundColor Red
+            } else {
+              Write-Host "  [OK] hybrid orchestrator $Label exit=0" -ForegroundColor Green
+            }
+          }
+          Invoke-HybridOrch "packer" @(".\framework\tomware_orchestrator.py","--sample",".\experiment\apps\oracles\EvasiveMalwareSim.exe","--sample-args=--profile packer","--pin",".\pin\pin.exe","--tomware-dll",".\x64\Release\TOMWare.dll","--out-dir","$out\hybrid")
+          Invoke-HybridOrch "evade_debug/-ms" @(".\framework\tomware_orchestrator.py","--sample",".\experiment\apps\oracles\EvasiveMalwareSim.exe","--sample-args=--profile evade_debug","--pin",".\pin\pin.exe","--tomware-dll",".\x64\Release\TOMWare.dll","--modules=Transp-Structural","--out-dir","$out\hybrid")
+          Invoke-HybridOrch "temporal_stress/-mt" @(".\framework\tomware_orchestrator.py","--sample",".\experiment\apps\oracles\EvasiveMalwareSim.exe","--sample-args=--profile temporal_stress","--pin",".\pin\pin.exe","--tomware-dll",".\x64\Release\TOMWare.dll","--modules=Transp-Temporal","--out-dir","$out\hybrid")
+          Invoke-HybridOrch "park2024_suite" @(".\framework\tomware_orchestrator.py","--sample",".\experiment\apps\oracles\EvasiveMalwareSim.exe","--sample-args=--profile park2024_suite","--pin",".\pin\pin.exe","--tomware-dll",".\x64\Release\TOMWare.dll","--out-dir","$out\hybrid")
+          Invoke-HybridOrch "antivm/-ms" @(".\framework\tomware_orchestrator.py","--sample",".\experiment\apps\oracles\EvasiveMalwareSim.exe","--sample-args=--profile antivm","--pin",".\pin\pin.exe","--tomware-dll",".\x64\Release\TOMWare.dll","--modules=Transp-Structural","--out-dir","$out\hybrid")
+          Invoke-HybridOrch "evade_time/-mo" @(".\framework\tomware_orchestrator.py","--sample",".\experiment\apps\oracles\EvasiveMalwareSim.exe","--sample-args=--profile evade_time","--pin",".\pin\pin.exe","--tomware-dll",".\x64\Release\TOMWare.dll","--modules=Overhead","--out-dir","$out\hybrid_overhead_cal")
+
+          Write-Host "`n================ [8] STRICT MODULE ORTHOGONALITY MATRIX (-ms vs -mt vs -mo vs -da) ================" -ForegroundColor Cyan
+          foreach ($mode in @(
+            @{ Name = "Module 1: Transp-Structural (-ms)"; Flag = "-ms"; Tag = "ms" },
+            @{ Name = "Module 2: Transp-Temporal (-mt)";   Flag = "-mt"; Tag = "mt" },
+            @{ Name = "Module 3: Overhead (-mo)";          Flag = "-mo"; Tag = "mo" }
+          )) {
+            Write-Host "`n>>> [$($mode.Name)]" -ForegroundColor Yellow
+            .\pin\pin.exe -t .\x64\Release\TOMWare.dll $mode.Flag -mc -mcf "$out\ortho_$($mode.Tag)_events.json" -q -- .\experiment\apps\oracles\TestTaxonomySuite.exe --json "$out\taxonomy_tomware_$($mode.Tag).json"
+          }
+
+          Write-Host "`n================ [9] 32-BIT (x86 / Win32) VALIDATION ================" -ForegroundColor Magenta
+          Write-Host ">>> [x86 Pin Baseline (modules OFF)]" -ForegroundColor Yellow
+          .\pin\pin.exe -t .\x86\Release\TOMWare32.dll -q -- .\experiment\apps\oracles\TestTaxonomySuite32.exe --json "$out\taxonomy32_pin_baseline.json"
+          Write-Host "`n>>> [x86 Pin + TOMWare.M (-da -mc)]" -ForegroundColor Green
+          .\pin\pin.exe -t .\x86\Release\TOMWare32.dll -da -mc -mcf "$out\taxonomy32_module_events.json" -q -- .\experiment\apps\oracles\TestTaxonomySuite32.exe --json "$out\taxonomy32_tomware_da.json"
+          Write-Host "`n>>> [x86 Hybrid Orchestrator Auto-Arch Selection (EvasiveMalwareSim32.exe)]" -ForegroundColor Cyan
+          Invoke-HybridOrch "x86/packer" @(".\framework\tomware_orchestrator.py","--sample",".\experiment\apps\oracles\EvasiveMalwareSim32.exe","--sample-args=--profile packer","--pin",".\pin\pin.exe","--tomware-dll",".\x64\Release\TOMWare.dll","--tomware-dll32",".\x86\Release\TOMWare32.dll","--out-dir","$out\hybrid32")
+          Write-Host "`n>>> [x86 Hybrid antivm under -ms (CPUID structural)]" -ForegroundColor Cyan
+          Invoke-HybridOrch "x86/antivm/-ms" @(".\framework\tomware_orchestrator.py","--sample",".\experiment\apps\oracles\EvasiveMalwareSim32.exe","--sample-args=--profile antivm","--pin",".\pin\pin.exe","--tomware-dll",".\x64\Release\TOMWare.dll","--tomware-dll32",".\x86\Release\TOMWare32.dll","--modules=Transp-Structural","--out-dir","$out\hybrid32")
+
+          Write-Host "`n================ [10] TOMWare.M Telemetry Summary ================" -ForegroundColor Cyan
+          if (Test-Path "$out\taxonomy_module_events.json") {
+            Get-Content "$out\taxonomy_module_events.json" -Raw
+          }
+
+          Write-Host "`n================ [11] HARD GATES (SeloR / taxonomy + dual-arch) ================" -ForegroundColor Magenta
+          $failures = New-Object System.Collections.Generic.List[string]
+          foreach ($h in $hybridHarnessFails) {
+            $failures.Add("hybrid harness $h")
+          }
+          function Assert-TaxonomyJson([string]$path, [string]$label, [int]$minTransparent, [int]$minDetected = -1) {
+            if (-not (Test-Path $path)) {
+              $script:failures.Add("$label missing JSON: $path")
+              Write-Host "  [FAIL] $label — file not found: $path" -ForegroundColor Red
+              return
+            }
+            $j = Get-Content $path -Raw | ConvertFrom-Json
+            $t = [int]$j.transparent_count
+            $d = [int]$j.detected_count
+            $n = [int]$j.total_checks
+            Write-Host ("  [{0}] total={1} detected={2} transparent={3}" -f $label, $n, $d, $t)
+            if ($n -ne 19) { $script:failures.Add("$label total_checks=$n (expected 19)") }
+            if ($t -lt $minTransparent) { $script:failures.Add("$label transparent=$t (expected >= $minTransparent)") }
+            if ($minDetected -ge 0 -and $d -lt $minDetected) {
+              $script:failures.Add("$label detected=$d (expected >= $minDetected — suite must see Pin without masks)")
+            }
+          }
+          Assert-TaxonomyJson "$out\taxonomy_pin_baseline.json" "x64 Pin baseline (-q)" 0 1
+          Assert-TaxonomyJson "$out\taxonomy_tomware_da.json" "x64 Pin+TOMWare (-da)" 19
+          Assert-TaxonomyJson "$out\taxonomy32_pin_baseline.json" "x86 Pin baseline (-q)" 0 1
+          Assert-TaxonomyJson "$out\taxonomy32_tomware_da.json" "x86 Pin+TOMWare (-da)" 19
+
+          # Benign FP: real samples under -da must not attribute target evasion calls
+          $benignFp = 0
+          $benignChecked = 0
+          Get-ChildItem "$out\benign_*_events.json" -ErrorAction SilentlyContinue | ForEach-Object {
+            $ev = (Get-Content $_.FullName -Raw | ConvertFrom-Json).evasion_verdict
+            $benignChecked++
+            $tgt = [int]($ev.total_target_evasion_calls)
+            if ($tgt -gt 0) {
+              $benignFp++
+              $failures.Add("Benign FP $($_.Name): total_target_evasion_calls=$tgt")
+              Write-Host ("  [FAIL] Benign FP {0}: target_calls={1}" -f $_.Name, $tgt) -ForegroundColor Red
+            } else {
+              Write-Host ("  [OK] Benign {0}: target_calls=0 (noise_SO={1})" -f $_.BaseName, $ev.total_system_noise_calls) -ForegroundColor Green
+            }
+          }
+          if ($benignChecked -eq 0) {
+            $failures.Add("Benign FP: no benign_*_events.json — FP gate soft-skip forbidden")
+            Write-Host "  [FAIL] No benign_*_events.json found" -ForegroundColor Red
+          } else {
+            Write-Host ("  Benign FP summary: checked={0} fp={1}" -f $benignChecked, $benignFp)
+            if ($benignChecked -lt 1) { $failures.Add("Benign FP: checked < 1") }
+          }
+
+          # Orthogonality: each isolated module must improve vs full transparency without equaling -da
+          Write-Host "  [orthogonality] -ms / -mt / -mo must be partial (not 19/19, not baseline-empty)..."
+          $baseT = 0
+          if (Test-Path "$out\taxonomy_pin_baseline.json") {
+            $baseT = [int](Get-Content "$out\taxonomy_pin_baseline.json" -Raw | ConvertFrom-Json).transparent_count
+          }
+          foreach ($tag in @("ms", "mt", "mo")) {
+            $path = "$out\taxonomy_tomware_$tag.json"
+            if (-not (Test-Path $path)) {
+              $failures.Add("orthogonality missing $path")
+              continue
+            }
+            $j = Get-Content $path -Raw | ConvertFrom-Json
+            $t = [int]$j.transparent_count
+            $d = [int]$j.detected_count
+            Write-Host ("    [-{0}] transparent={1} detected={2} (baseline_transparent={3})" -f $tag, $t, $d, $baseT)
+            if ($t -ge 19) { $failures.Add("orthogonality -$tag transparent=$t (must be < 19; -da-only is full)") }
+            if ($d -lt 1) { $failures.Add("orthogonality -$tag detected=$d (module must leave some Pin artifacts)") }
+            if ($tag -eq "ms" -and $t -le $baseT) {
+              $failures.Add("orthogonality -ms transparent=$t must exceed Pin baseline transparent=$baseT")
+            }
+          }
+
+          # antivm oracle: Pin must fail >=1 gate; TOMWare must clear all (artifact from step 4)
+          $avGates = "$out\ab_antivm_gates.json"
+          if (Test-Path $avGates) {
+            $g = Get-Content $avGates -Raw | ConvertFrom-Json
+            $pinN = @($g.pin_failed_gates).Count
+            $tmwN = @($g.tomware_failed_gates).Count
+            Write-Host ("  [antivm gates] Pin={0} TOMWare={1}" -f $pinN, $tmwN)
+            if ($pinN -lt 1) { $failures.Add("antivm: Pin baseline expected >=1 FAILED_GATE on Hyper-V/VM runner") }
+            if ($tmwN -ne 0) { $failures.Add("antivm: TOMWare remaining gates=$tmwN (expected 0)") }
+          } else {
+            $failures.Add("ab_antivm_gates.json missing — antivm gate required")
+          }
+
+          # Orthogonality: CPUID + MAC Anti-VM must clear under -ms alone (structural, not -mt)
+          Write-Host "  [antivm -ms only] proving CPUID/MAC structural gating..."
+          $msLog = "$out\ab_antivm_ms_only.txt"
+          & .\pin\pin.exe -t .\x64\Release\TOMWare.dll -ms -q -- .\experiment\apps\oracles\EvasiveMalwareSim.exe --profile antivm *> $msLog
+          [string[]]$msGates = @(Get-Content $msLog | ForEach-Object {
+            if ($_ -match 'DETECTED_BY=(.+)$') { [string]$Matches[1].Trim() }
+          } | Where-Object { $_ -ne $null -and $_ -ne '' })
+          $cpuidLeft = @($msGates | Where-Object { $_ -like 'CPUID_*' })
+          $macLeft = @($msGates | Where-Object { $_ -like 'MAC_*' })
+          Write-Host ("    remaining_gates={0} cpuid_remaining={1} mac_remaining={2}" -f $msGates.Length, $cpuidLeft.Length, $macLeft.Length)
+          if ($cpuidLeft.Length -gt 0) {
+            $failures.Add(("antivm -ms only: CPUID still failing: {0}" -f ($cpuidLeft -join ', ')))
+          } else {
+            Write-Host "  [OK] CPUID cleared under -ms alone" -ForegroundColor Green
+          }
+          if ($macLeft.Length -gt 0) {
+            $failures.Add(("antivm -ms only: MAC still failing: {0}" -f ($macLeft -join ', ')))
+          } else {
+            Write-Host "  [OK] MAC cleared under -ms alone (or no VM NIC OUI on runner)" -ForegroundColor Green
+          }
+
+          if ($failures.Count -gt 0) {
+            Write-Host "`nHARD GATE FAILURES:" -ForegroundColor Red
+            $failures | ForEach-Object { Write-Host "  - $_" -ForegroundColor Red }
+            exit 1
+          }
+          Write-Host "`n[OK] Hard gates passed: 19/19 x64+x86, ortho partial, benign FP, antivm cleared" -ForegroundColor Green
+          exit 0
+
+      - name: Upload TOMWare.dll and Validation Results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tomware-v2-win64-artifacts
+          path: |
+            x64/Release/TOMWare.dll
+            x86/Release/TOMWare32.dll
+            experiment/apps/oracles/TestTaxonomySuite.exe
+            experiment/apps/oracles/EvasiveMalwareSim.exe
+            experiment/apps/oracles/TestTaxonomySuite32.exe
+            experiment/apps/oracles/EvasiveMalwareSim32.exe
+            ci_results/

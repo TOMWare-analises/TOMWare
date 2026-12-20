@@ -3,13 +3,7 @@
 #define INST_SKEW_MASK_H
 
 #include "pin.H"
-#include <iostream>
-#include "utils.h"
-#include "Instrumentation.h"
-#include "InstrumentationStrategy.h"
-#include "NtStructures.h"
-#include <intrin.h>
 
-VOID SkewMask_Init();
+VOID SkewMask_Init(bool enableOverhead = true, bool enableTemporal = true);
 
 #endif // INST_SKEW_MASK_H

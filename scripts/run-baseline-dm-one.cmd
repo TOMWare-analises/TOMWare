@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
-REM baseline vs contramedida (de|dm|do|dd|dp|da)
-REM Uso:
+REM baseline vs countermeasure (de|dm|do|dd|dp|da)
+REM Usage:
 REM   scripts\run-baseline-dm-one.cmd SHA256 dm
 REM   scripts\run-baseline-dm-one.cmd SHA256 do show
 REM   scripts\run-baseline-dm-one.cmd SHA256 do loop

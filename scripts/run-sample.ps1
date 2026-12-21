@@ -1,17 +1,17 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Executa uma amostra sob Intel Pin com a pintool TOMWare.
+    Run one sample under Intel Pin with the TOMWare pintool.
 
 .DESCRIPTION
-    Wrapper para execucao padronizada (Fase 1): arquitetura x64, follow-child
-    opcional, contramedidas configuraveis e modo silencioso.
+    Wrapper for a standardized run (Phase 1): x64 architecture, optional follow-child,
+    configurable countermeasures, and quiet mode.
 
 .EXAMPLE
     .\scripts\run-sample.ps1 -Sample .\experiment\apps\oracles\TestGetEnvironments.exe -DefendAll
 
 .EXAMPLE
-    .\scripts\run-sample.ps1 -Sample C:\Samples\alvo.exe -DefendAll -Quiet -FollowChild
+    .\scripts\run-sample.ps1 -Sample C:\Samples\target.exe -DefendAll -Quiet -FollowChild
 #>
 [CmdletBinding()]
 param(
@@ -46,13 +46,13 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $repoRoot
 
 if (-not (Test-Path $PinExe)) {
-    throw "pin.exe nao encontrado: $PinExe"
+    throw "pin.exe not found: $PinExe"
 }
 if (-not (Test-Path $ToolDll)) {
-    throw "TOMWare.dll nao encontrada: $ToolDll (compile em $Configuration|x64)"
+    throw "TOMWare.dll not found: $ToolDll (build as $Configuration|x64)"
 }
 if (-not (Test-Path $Sample)) {
-    throw "Amostra nao encontrada: $Sample"
+    throw "Sample not found: $Sample"
 }
 
 $knobs = @()
@@ -77,7 +77,7 @@ $pinArgs += "-t", (Resolve-Path $ToolDll).Path
 $pinArgs += $knobs
 $pinArgs += "--", (Resolve-Path $Sample).Path
 
-Write-Host "Executando: $PinExe $($pinArgs -join ' ')"
+Write-Host "Running: $PinExe $($pinArgs -join ' ')"
 
 if ($TimeoutSeconds -gt 0) {
     $job = Start-Job -ScriptBlock {

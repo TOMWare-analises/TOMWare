@@ -57,8 +57,8 @@ static void ScanMemoryForPinStrings(SigInfo* sigs, size_t nSigs, bool verbose)
 
 static void PrintResumo(const SigInfo* sigs, size_t nSigs)
 {
-    printf("Ocorr\xC3\xAAncias:\n\n");
-    printf("Resumo de ocorr\xC3\xAAncias:\n");
+    printf("Occurrences:\n\n");
+    printf("Occurrence summary:\n");
     printf("PIN_     : %zu\n", sigs[0].count);
     printf("pin.exe  : %zu\n", sigs[1].count);
     printf("pinvm.dll : %zu\n", sigs[2].count);
@@ -66,7 +66,7 @@ static void PrintResumo(const SigInfo* sigs, size_t nSigs)
 
     for (size_t i = 0; i < nSigs; ++i) {
         if (sigs[i].count > sigs[i].alertThreshold) {
-            printf("Alerta: mais de %zu ocorr\xC3\xAAncias de \"%s\" encontradas!\n",
+            printf("Alert: more than %zu occurrences of \"%s\" found!\n",
                 sigs[i].alertThreshold, sigs[i].pat);
         }
     }
@@ -89,15 +89,15 @@ int wmain()
         { "pinipc.dll", 10, 0, 2 }
     };
 
-    // 1a iteracao: evidencia completa (padrao do artigo) — imprime Resumo cedo
-    // para nao perder contagens se o restante do loop sofrer timeout sob Pin.
+    // 1st iteration: full evidence (paper default) — print the summary early
+    // so counts are not lost if the rest of the loop times out under Pin.
     const bool verboseFirst = (TOMWARE_LOOP_COUNT == 1);
     ScanMemoryForPinStrings(firstPass, nSigs, verboseFirst);
     PrintResumo(firstPass, nSigs);
 
-    // Iteracoes restantes: varreduras reais, sem reimprimir o Resumo.
-    // Isso preserva o experimento Loop_X_1000; o Resumo antecipado serve apenas
-    // para nao perder a evidencia caso a execucao seja interrompida por timeout.
+    // Remaining iterations: real scans, without reprinting the summary.
+    // This preserves the Loop_X_1000 experiment; the early summary exists only
+    // so evidence is not lost if execution is interrupted by a timeout.
     for (int iter = 1; iter < TOMWARE_LOOP_COUNT; ++iter) {
         SigInfo pass[] = {
             { "PIN_",      4,  0, 4 },

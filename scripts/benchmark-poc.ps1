@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Benchmark dos PoCs sinteticos TOMWare (validacao de contramedidas).
+    Benchmark of the synthetic TOMWare PoCs (countermeasure validation).
 
 .EXAMPLE
     .\scripts\benchmark-poc.ps1
@@ -31,7 +31,7 @@ if (-not $OutputDir) {
 }
 
 if (-not (Test-Path $toolDll)) {
-    throw "Compile TOMWare ($Configuration|x64): $toolDll"
+    throw "Build TOMWare ($Configuration|x64): $toolDll"
 }
 
 $results = @()
@@ -46,7 +46,7 @@ foreach ($test in $manifest.poc_tests) {
     }
 
     if (-not (Test-Path $samplePath)) {
-        Write-Host "[SKIP] $($test.name) - executavel nao encontrado: $($test.path)" -ForegroundColor Yellow
+        Write-Host "[SKIP] $($test.name) - executable not found: $($test.path)" -ForegroundColor Yellow
         $results += [PSCustomObject]@{
             TestId = $test.id
             Name   = $test.name
@@ -63,8 +63,8 @@ foreach ($test in $manifest.poc_tests) {
         $baseKnobs = @($test.baseline_knobs)
     }
 
-    # Timeout per-teste: o overhead simulado (-go) instrumenta cada instrucao
-    # e leva ~37-65s, bem acima do default. Permite override pelo manifesto.
+    # Per-test timeout: simulated overhead (-go) instruments every instruction
+    # and takes about 37-65s, well above the default. The manifest may override it.
     $testTimeout = $TimeoutSeconds
     if ($test.PSObject.Properties.Name -contains 'timeout_seconds') {
         $testTimeout = [int]$test.timeout_seconds
@@ -86,29 +86,36 @@ foreach ($test in $manifest.poc_tests) {
 
     switch ($test.id) {
         "env" {
-            # Oracle stdout: Resumo + Alerta (baseline) / OK (with knob)
-            $passBaseline = $baseline.Stdout -match "Alerta:"
-            $passStealth = ($stealth.Stdout -notmatch "Alerta:") -and ($stealth.Stdout -match "OK - nenhuma anomalia")
+            # Oracle stdout: summary + Alert (baseline) / OK (with knob)
+            $passBaseline = $baseline.Stdout -match "(?:Alerta|Alert):"
+            $passStealth = ($stealth.Stdout -notmatch "(?:Alerta|Alert):") -and ($stealth.Stdout -match "OK - (?:nenhuma anomalia|no anomaly)")
         }
         "memscan" {
-            $passBaseline = $baseline.Stdout -match "Alerta:"
-            $passStealth = $stealth.Stdout -notmatch "Alerta:"
+            $passBaseline = $baseline.Stdout -match "(?:Alerta|Alert):"
+            $passStealth = $stealth.Stdout -notmatch "(?:Alerta|Alert):"
         }
         "overhead" {
-            $passBaseline = $baseline.Stdout -match "\*+\s*Overhead anomalo|\*\*\* Overhead"
-            $passStealth = $stealth.Stdout -match "OK - nenhuma anomalia"
+            $passBaseline = $baseline.Stdout -match "\*+\s*(?:Overhead anomalo|Overhead anomaly)|\*\*\* Overhead"
+            $passStealth = $stealth.Stdout -match "OK - (?:nenhuma anomalia|no anomaly)"
         }
         "antidebug" {
-            $passBaseline = $baseline.Stdout -match "Alerta:"
-            $passStealth = ($stealth.Stdout -notmatch "Alerta:") -and ($stealth.Stdout -match "OK - nenhuma anomalia")
+            $passBaseline = $baseline.Stdout -match "(?:Alerta|Alert):"
+            $passStealth = ($stealth.Stdout -notmatch "(?:Alerta|Alert):") -and ($stealth.Stdout -match "OK - (?:nenhuma anomalia|no anomaly)")
         }
         "processenum" {
-            $passBaseline = $baseline.Stdout -match "Alerta:"
-            $passStealth = ($stealth.Stdout -notmatch "Alerta:") -and ($stealth.Stdout -match "OK - nenhuma anomalia")
+            $passBaseline = $baseline.Stdout -match "(?:Alerta|Alert):"
+            $passStealth = ($stealth.Stdout -notmatch "(?:Alerta|Alert):") -and ($stealth.Stdout -match "OK - (?:nenhuma anomalia|no anomaly)")
         }
         default {
-            $passBaseline = $baseline.Stdout -notmatch [regex]::Escape($test.success_pattern)
-            $passStealth = $stealth.Stdout -match [regex]::Escape($test.success_pattern)
+            $pattern = [regex]::Escape($test.success_pattern)
+            if ($test.success_pattern -eq "OK - no anomaly") {
+                $pattern = "OK - (?:nenhuma anomalia|no anomaly)"
+            }
+            elseif ($test.success_pattern -eq "Occurrence summary") {
+                $pattern = "(?:Resumo de ocorr|Occurrence summary)"
+            }
+            $passBaseline = $baseline.Stdout -notmatch $pattern
+            $passStealth = $stealth.Stdout -match $pattern
         }
     }
 
@@ -133,7 +140,7 @@ $meta = @{ TotalManifest = $manifest.poc_tests.Count; Scenarios = 2; TimeoutSeco
 $files = Export-TomwareBenchmarkSummary -Rows $results -OutputDir $OutputDir -Metadata $meta
 
 Write-Host ""
-Write-Host "Resumo: $($files.Markdown)" -ForegroundColor Green
+Write-Host "Summary: $($files.Markdown)" -ForegroundColor Green
 
 $passed = ($results | Where-Object { $_.Scenario -eq "pin_stealth" -and $_.Pass -eq $true }).Count
 $total = ($results | Where-Object { $_.Scenario -eq "pin_stealth" }).Count

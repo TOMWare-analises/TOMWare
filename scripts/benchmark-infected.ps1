@@ -1,10 +1,10 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Benchmark TOMWare sobre TODOS os .exe de uma pasta (ex.: malwares\infected).
+    TOMWare benchmark over EVERY .exe in a folder (e.g. malwares\infected).
 
-    Diferente de benchmark-corpus.ps1, NAO exige nomes do manifesto DBI-Log.
-    Usa o nome do arquivo (hash SHA256) como identificador.
+    Unlike benchmark-corpus.ps1, this does NOT require DBI-Log manifest names.
+    Uses the file name (SHA256 hash) as the identifier.
 
 .EXAMPLE
     cd C:\TOMWare
@@ -39,10 +39,10 @@ if (-not $OutputDir) {
 }
 
 if (-not (Test-Path $SamplesDir)) {
-    throw "Pasta nao encontrada: $SamplesDir"
+    throw "Folder not found: $SamplesDir"
 }
 if (-not $DryRun -and -not (Test-Path $toolDll)) {
-    throw "Compile TOMWare ($Configuration|x64): $toolDll"
+    throw "Build TOMWare ($Configuration|x64): $toolDll"
 }
 
 $exes = @(Get-ChildItem -Path $SamplesDir -File -Filter *.exe -ErrorAction SilentlyContinue)
@@ -50,11 +50,11 @@ if ($MaxSamples -gt 0) {
     $exes = @($exes | Select-Object -First $MaxSamples)
 }
 
-Write-Host "Benchmark infected: $($exes.Count) executaveis em $SamplesDir" -ForegroundColor Cyan
+Write-Host "Benchmark infected: $($exes.Count) executables in $SamplesDir" -ForegroundColor Cyan
 Write-Host "Saida: $OutputDir"
 
 if ($exes.Count -eq 0) {
-    throw "Nenhum .exe em $SamplesDir"
+    throw "No .exe in $SamplesDir"
 }
 
 $results = @()
@@ -65,7 +65,7 @@ foreach ($exe in $exes) {
 
     Write-Host ""
     Write-Host "[$sampleId]" -ForegroundColor Yellow
-    Write-Host "  arquivo: $($exe.Name) ($([math]::Round($exe.Length/1MB,2)) MB)"
+    Write-Host "  file: $($exe.Name) ($([math]::Round($exe.Length/1MB,2)) MB)"
 
     if ($DryRun) {
         Write-Host "  [dry-run] pin_baseline + pin_tomware_da"
@@ -98,7 +98,7 @@ foreach ($exe in $exes) {
     }
 
     $cmp = Compare-TomwareRuns -BaselineRun $runs["pin_baseline"] -StealthRun $runs["pin_tomware_da"]
-    $impLabel = if ($cmp.Improved) { "sim" } else { "nao" }
+    $impLabel = if ($cmp.Improved) { "yes" } else { "no" }
     Write-Host "  Improved: $impLabel ($($cmp.Reason))" -ForegroundColor $(if ($cmp.Improved) { "Green" } else { "Gray" })
 
     foreach ($sc in $scenarios) {
@@ -134,10 +134,10 @@ if (-not $DryRun) {
     $total = ($results | Where-Object { $_.Scenario -eq "pin_tomware_da" }).Count
 
     Write-Host ""
-    Write-Host "Resumo exportado:" -ForegroundColor Green
+    Write-Host "Summary exported:" -ForegroundColor Green
     Write-Host "  $($files.Csv)"
     Write-Host "  $($files.Markdown)"
-    Write-Host "Melhoria (Improved=sim): $improved / $total"
+    Write-Host "Improved (Improved=yes): $improved / $total"
 }
 
 Write-Host "Concluido."

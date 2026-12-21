@@ -1,4 +1,4 @@
-// TestProcessEnum.cpp — oracle stdout: Resumo then Alerta (baseline) / OK (with knob)
+// TestProcessEnum.cpp — oracle stdout: summary then Alert (baseline) / OK (with knob)
 #include <windows.h>
 #include <tlhelp32.h>
 #include <iostream>
@@ -79,8 +79,8 @@ static ProcessEnumCounts RunOnce(bool verbose)
 
 static void PrintResumo(const ProcessEnumCounts& c)
 {
-    printf("Ocorr\xC3\xAAncias:\n\n");
-    printf("Resumo de ocorr\xC3\xAAncias:\n");
+    printf("Occurrences:\n\n");
+    printf("Occurrence summary:\n");
     printf("pin.exe     : %zu\n", c.pinExe);
     printf("pinvm.dll   : %zu\n", c.pinvm);
     printf("pinipc.dll  : %zu\n", c.pinipc);
@@ -88,24 +88,24 @@ static void PrintResumo(const ProcessEnumCounts& c)
 
     bool anyAlert = false;
     if (c.pinExe > 0) {
-        printf("Alerta: mais de 0 ocorr\xC3\xAAncias de \"pin.exe\" encontradas!\n");
+        printf("Alert: more than 0 occurrences of \"pin.exe\" found!\n");
         anyAlert = true;
     }
     if (c.pinvm > 0) {
-        printf("Alerta: mais de 0 ocorr\xC3\xAAncias de \"pinvm.dll\" encontradas!\n");
+        printf("Alert: more than 0 occurrences of \"pinvm.dll\" found!\n");
         anyAlert = true;
     }
     if (c.pinipc > 0) {
-        printf("Alerta: mais de 0 ocorr\xC3\xAAncias de \"pinipc.dll\" encontradas!\n");
+        printf("Alert: more than 0 occurrences of \"pinipc.dll\" found!\n");
         anyAlert = true;
     }
     if (c.tomware > 0) {
-        printf("Alerta: mais de 0 ocorr\xC3\xAAncias de \"TOMWare.dll\" encontradas!\n");
+        printf("Alert: more than 0 occurrences of \"TOMWare.dll\" found!\n");
         anyAlert = true;
     }
 
     if (!anyAlert)
-        printf("OK - nenhuma anomalia\n");
+        printf("OK - no anomaly\n");
 
     printf("-------------------------------\n");
 }

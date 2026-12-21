@@ -33,11 +33,11 @@ Write-Host @"
 === R2-6 SAFE malware fidelity ===
 Mode=$Mode Timeout=$TimeoutSeconds
 Checklist:
-  1) Shared folder tomware_r2 montada (\\vmware-host\Shared Folders\tomware_r2)
-  2) Snapshot limpo pre-r2-fidelity-safe
-  3) Rede guest OFF
+  1) Shared folder tomware_r2 mounted (\\vmware-host\Shared Folders\tomware_r2)
+  2) Clean snapshot pre-r2-fidelity-safe
+  3) Guest network OFF
   4) Re-run this after each sample / reboot until all SHA are 5/5
-  5) SkewMask N=30 ja completo - nao re-rodar
+  5) SkewMask N=30 already complete - do not rerun
 
 "@ -ForegroundColor Cyan
 

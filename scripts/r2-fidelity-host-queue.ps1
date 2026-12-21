@@ -1,19 +1,19 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Host helper: checklist zero-share + (opcional) automacao via vmrun.
+  Host helper: zero-share checklist + (optional) vmrun automation.
 
 .DESCRIPTION
-  Fluxo padrao MANUAL (mais seguro, sem share durante malware):
-    guest 1 amostra -> voce copia CSV -> restore snapshot -> devolve CSV -> repete
+  Default MANUAL flow (safer, no share while malware runs):
+    guest 1 sample -> you copy the CSV -> restore snapshot -> return the CSV -> repeat
 
-  Se tiver VMware Workstation + vmrun + credenciais do guest, use -UseVmrun.
+  If you have VMware Workstation + vmrun + guest credentials, use -UseVmrun.
 
 .EXAMPLE
-  # So imprime o roteiro e confere CSV no host
+  # Only prints the checklist and checks the CSV on the host
   .\scripts\r2-fidelity-host-queue.ps1 -Mode Expanded
 
-  # Com vmrun (preencha VmxPath / user / senha)
+  # With vmrun (fill in VmxPath / user / password)
   .\scripts\r2-fidelity-host-queue.ps1 -Mode Expanded -UseVmrun `
     -VmxPath "D:\VMs\Win10-tomware\Win10-tomware.vmx" `
     -SnapshotName "pre-r2-fidelity-safe" `
@@ -78,36 +78,36 @@ Write-Host @"
  Host CSV: $hostCsv
 ============================================================
 
-REGRA DE OURO
-  Shared Folders = DISABLED enquanto malware roda
-  Rede guest = OFF
+GOLDEN RULE
+  Shared Folders = DISABLED while malware runs
+  Guest network = OFF
   Snap = $SnapshotName
 
-CICLO MANUAL (recomendado)
-  A) Na VM (ja no snapshot limpo, CSV restaurado se houver):
+MANUAL CYCLE (recommended)
+  A) On the VM (already on the clean snapshot, CSV restored if present):
        cd C:\TOMWare
        .\scripts\r2-fidelity-one-sample-noshares.ps1 -Mode $Mode -TimeoutSeconds $TimeoutSeconds
 
-  B) Quando aparecer READY_FOR_HOST:
-       - Arraste SOMENTE fidelity_results.csv da VM para:
+  B) When READY_FOR_HOST appears:
+       - Drag ONLY fidelity_results.csv from the VM to:
          $hostDir\
-       - NAO arraste .exe / pastas de amostras
+       - Do NOT drag .exe files / sample folders
 
   C) VMware -> Snapshot -> Restore '$SnapshotName'
-       (guest volta limpo; share continua off)
+       (guest returns clean; share stays off)
 
-  D) Arraste o CSV do host DE VOLTA para:
+  D) Drag the CSV from the host BACK to:
        $guestCsv
-       (crie a pasta se preciso)
+       (create the folder if needed)
 
-  E) Repita A-D ate complete_on_host >= target
-     Subset66 alvo: 3 SHA | Expanded alvo: 14 SHA
+  E) Repeat A-D until complete_on_host >= target
+     Subset66 target: 3 SHA | Expanded target: 14 SHA
 
 "@ -ForegroundColor Cyan
 
 if (-not $UseVmrun) {
-    Write-Host "Modo manual ativo (sem vmrun). Siga o ciclo acima." -ForegroundColor Green
-    Write-Host ("Progresso atual no host: {0} SHA com matriz 5/5" -f $done) -ForegroundColor Yellow
+    Write-Host "Manual mode is active (no vmrun). Follow the cycle above." -ForegroundColor Green
+    Write-Host ("Current host progress: {0} SHA with a 5/5 matrix" -f $done) -ForegroundColor Yellow
     return
 }
 
@@ -121,12 +121,12 @@ function Find-Vmrun {
     foreach ($c in $cands) { if (Test-Path $c) { return $c } }
     $cmd = Get-Command vmrun.exe -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
-    throw "vmrun.exe nao encontrado. Instale VMware Workstation ou use o modo manual."
+    throw "vmrun.exe not found. Install VMware Workstation or use manual mode."
 }
 
-if (-not $VmxPath) { throw "-VmxPath obrigatorio com -UseVmrun" }
-if (-not (Test-Path $VmxPath)) { throw "VMX nao encontrado: $VmxPath" }
-if (-not $GuestUser -or -not $GuestPassword) { throw "-GuestUser/-GuestPassword obrigatorios com -UseVmrun" }
+if (-not $VmxPath) { throw "-VmxPath is required with -UseVmrun" }
+if (-not (Test-Path $VmxPath)) { throw "VMX not found: $VmxPath" }
+if (-not $GuestUser -or -not $GuestPassword) { throw "-GuestUser/-GuestPassword are required with -UseVmrun" }
 
 $vmrun = Find-Vmrun -Hint $VmrunExe
 Write-Host "Using vmrun: $vmrun" -ForegroundColor DarkGray
@@ -138,9 +138,9 @@ function Invoke-Vmrun([string[]]$Args) {
 
 for ($i = 1; $i -le $MaxSamples; $i++) {
     $done = Get-CompleteCount $hostCsv
-    Write-Host ("--- ciclo {0}/{1} | complete={2} ---" -f $i, $MaxSamples, $done) -ForegroundColor Cyan
+    Write-Host ("--- cycle {0}/{1} | complete={2} ---" -f $i, $MaxSamples, $done) -ForegroundColor Cyan
     if ($done -ge $target) {
-        Write-Host "Fila completa no host ($done/$target)." -ForegroundColor Green
+        Write-Host "Host queue complete ($done/$target)." -ForegroundColor Green
         break
     }
 
@@ -174,4 +174,4 @@ for ($i = 1; $i -le $MaxSamples; $i++) {
     try { Invoke-Vmrun @("-T", "ws", "stop", $VmxPath, "hard") } catch {}
 }
 
-Write-Host ("Fim. Host CSV: {0} | complete={1}" -f $hostCsv, (Get-CompleteCount $hostCsv)) -ForegroundColor Green
+Write-Host ("Done. Host CSV: {0} | complete={1}" -f $hostCsv, (Get-CompleteCount $hostCsv)) -ForegroundColor Green

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Inventaria TOMWare/samples e cruza com corpus.csv (apenas nomes/tamanhos/hashes do nome)."""
+"""Inventory TOMWare/samples and cross-check corpus.csv (names, sizes, and name hashes only)."""
 from __future__ import annotations
 
 import csv

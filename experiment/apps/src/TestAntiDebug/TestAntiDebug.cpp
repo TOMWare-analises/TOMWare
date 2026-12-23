@@ -1,4 +1,4 @@
-// TestAntiDebug.cpp — oracle stdout: Resumo then Alerta (baseline) / OK (with knob)
+// TestAntiDebug.cpp — oracle stdout: summary then Alert (baseline) / OK (with knob)
 #include <windows.h>
 #include <winternl.h>
 #include <cstdio>
@@ -82,8 +82,8 @@ static AntiDebugCounts RunOnce(bool verbose)
 
 static void PrintResumo(const AntiDebugCounts& c)
 {
-    printf("Ocorr\xC3\xAAncias:\n\n");
-    printf("Resumo de ocorr\xC3\xAAncias:\n");
+    printf("Occurrences:\n\n");
+    printf("Occurrence summary:\n");
     printf("IsDebuggerPresent          : %zu\n", c.isDebuggerPresent);
     printf("CheckRemoteDebuggerPresent : %zu\n", c.remoteDebugger);
     printf("ProcessDebugPort           : %zu\n", c.debugPort);
@@ -93,32 +93,32 @@ static void PrintResumo(const AntiDebugCounts& c)
 
     bool anyAlert = false;
     if (c.isDebuggerPresent > 0) {
-        printf("Alerta: mais de 0 ocorr\xC3\xAAncias de \"IsDebuggerPresent\" encontradas!\n");
+        printf("Alert: more than 0 occurrences of \"IsDebuggerPresent\" found!\n");
         anyAlert = true;
     }
     if (c.remoteDebugger > 0) {
-        printf("Alerta: mais de 0 ocorr\xC3\xAAncias de \"CheckRemoteDebuggerPresent\" encontradas!\n");
+        printf("Alert: more than 0 occurrences of \"CheckRemoteDebuggerPresent\" found!\n");
         anyAlert = true;
     }
     if (c.debugPort > 0) {
-        printf("Alerta: mais de 0 ocorr\xC3\xAAncias de \"ProcessDebugPort\" encontradas!\n");
+        printf("Alert: more than 0 occurrences of \"ProcessDebugPort\" found!\n");
         anyAlert = true;
     }
     if (c.debugObject > 0) {
-        printf("Alerta: mais de 0 ocorr\xC3\xAAncias de \"ProcessDebugObjectHandle\" encontradas!\n");
+        printf("Alert: more than 0 occurrences of \"ProcessDebugObjectHandle\" found!\n");
         anyAlert = true;
     }
     if (c.beingDebugged > 0) {
-        printf("Alerta: mais de 0 ocorr\xC3\xAAncias de \"PEB.BeingDebugged\" encontradas!\n");
+        printf("Alert: more than 0 occurrences of \"PEB.BeingDebugged\" found!\n");
         anyAlert = true;
     }
     if (c.ntGlobalFlag > 0) {
-        printf("Alerta: mais de 0 ocorr\xC3\xAAncias de \"PEB.NtGlobalFlag\" encontradas!\n");
+        printf("Alert: more than 0 occurrences of \"PEB.NtGlobalFlag\" found!\n");
         anyAlert = true;
     }
 
     if (!anyAlert)
-        printf("OK - nenhuma anomalia\n");
+        printf("OK - no anomaly\n");
 
     printf("-------------------------------\n");
 }
@@ -144,7 +144,7 @@ int main()
     }
 
     if (TOMWARE_LOOP_COUNT > 1) {
-        // Indicadores 0/1: qualquer deteccao nas iteracoes conta como 1 no resumo.
+        // 0/1 indicators: any detection across iterations counts as 1 in the summary.
         totals.isDebuggerPresent = totals.isDebuggerPresent ? 1 : 0;
         totals.remoteDebugger = totals.remoteDebugger ? 1 : 0;
         totals.debugPort = totals.debugPort ? 1 : 0;

@@ -37,187 +37,187 @@
     </marker>
   </defs>
 
-  <!-- Fundo -->
+  <!-- Background -->
   <rect x="0" y="0" width="1240" height="700" fill="#FFFFFF"/>
 
-  <!-- Banner Superior -->
+  <!-- Top banner -->
   <rect x="16" y="14" width="1208" height="38" rx="8" fill="url(#hdrGrad)" stroke="#3B6998" stroke-width="1.6"/>
-  <text x="620" y="39" text-anchor="middle" class="title">TOMWare v2 — Arquitetura Híbrida e Modular Orientada à Taxonomia (Alto Nível)</text>
+  <text x="620" y="39" text-anchor="middle" class="title">TOMWare v2 — High-Level Hybrid and Taxonomy-Modular Architecture</text>
 
   <!-- ===================================================================== -->
-  <!-- FAIXA 1: FASE 1 — TRIAGEM ESTÁTICA E PLANEJAMENTO                     -->
+  <!-- LANE 1: PHASE 1 — STATIC TRIAGE AND PLANNING                        -->
   <!-- ===================================================================== -->
   <rect x="16" y="64" width="48" height="118" rx="7" fill="url(#laneSidebar)" stroke="#64748B" stroke-width="1.2"/>
-  <text x="40" y="123" text-anchor="middle" class="lane-label" transform="rotate(-90 40 123)">FASE 1: ESTÁTICA</text>
+  <text x="40" y="123" text-anchor="middle" class="lane-label" transform="rotate(-90 40 123)">PHASE 1: STATIC</text>
 
   <rect x="72" y="64" width="1152" height="118" rx="8" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.3"/>
 
-  <!-- Caixa 1: Binário Alvo -->
+  <!-- Box 1: Target binary -->
   <rect x="92" y="84" width="170" height="78" rx="8" fill="#FFFFFF" stroke="#475569" stroke-width="1.4"/>
-  <text x="177" y="114" text-anchor="middle" class="box-title-dark">Binário Alvo</text>
-  <text x="177" y="133" text-anchor="middle" class="box-sub">Amostra Executável PE</text>
-  <text x="177" y="149" text-anchor="middle" class="box-sub">(Entrada Estática Isolada)</text>
+  <text x="177" y="114" text-anchor="middle" class="box-title-dark">Target Binary</text>
+  <text x="177" y="133" text-anchor="middle" class="box-sub">PE Executable Sample</text>
+  <text x="177" y="149" text-anchor="middle" class="box-sub">(Isolated Static Input)</text>
 
   <line x1="262" y1="123" x2="298" y2="123" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
 
-  <!-- Caixa 2: Triagem Estática -->
+  <!-- Box 2: Static triage -->
   <rect x="304" y="80" width="270" height="86" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
-  <text x="439" y="103" text-anchor="middle" class="box-title-dark">Triagem Estática e Perfilamento</text>
-  <text x="439" y="122" text-anchor="middle" class="box-sub">Estrutura PE, Entropia e Empacotadores</text>
-  <text x="439" y="139" text-anchor="middle" class="box-sub">Indicadores de Evasão e MITRE TA0005</text>
-  <text x="439" y="155" text-anchor="middle" class="box-sub">Mapeamento para a Taxonomia (19 Folhas)</text>
+  <text x="439" y="103" text-anchor="middle" class="box-title-dark">Static Triage and Profiling</text>
+  <text x="439" y="122" text-anchor="middle" class="box-sub">PE Structure, Entropy, and Packers</text>
+  <text x="439" y="139" text-anchor="middle" class="box-sub">Evasion Indicators and MITRE TA0005</text>
+  <text x="439" y="155" text-anchor="middle" class="box-sub">Mapping to the Taxonomy (19 Leaves)</text>
 
   <line x1="574" y1="123" x2="610" y2="123" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
 
-  <!-- Caixa 3: Planejador Adaptativo -->
+  <!-- Box 3: Adaptive planner -->
   <rect x="616" y="80" width="276" height="86" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5"/>
-  <text x="754" y="102" text-anchor="middle" class="box-title-dark">Planejador Adaptativo de Módulos</text>
+  <text x="754" y="102" text-anchor="middle" class="box-title-dark">Adaptive Module Planner</text>
   <rect x="628" y="112" width="82" height="22" rx="5" fill="#2B6CB0"/>
-  <text x="669" y="127" text-anchor="middle" class="badge">Estrutural</text>
+  <text x="669" y="127" text-anchor="middle" class="badge">Structural</text>
   <rect x="716" y="112" width="80" height="22" rx="5" fill="#2F855A"/>
   <text x="756" y="127" text-anchor="middle" class="badge">Temporal</text>
   <rect x="802" y="112" width="78" height="22" rx="5" fill="#C53030"/>
   <text x="841" y="127" text-anchor="middle" class="badge">Overhead</text>
-  <text x="754" y="154" text-anchor="middle" class="box-sub">Seleciona Perfil Ortogonal de Defesa</text>
+  <text x="754" y="154" text-anchor="middle" class="box-sub">Selects an Orthogonal Defense Profile</text>
 
   <line x1="892" y1="123" x2="928" y2="123" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
 
-  <!-- Caixa 4: Orquestrador Híbrido A/B -->
+  <!-- Box 4: Hybrid A/B orchestrator -->
   <rect x="934" y="80" width="270" height="86" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
-  <text x="1069" y="103" text-anchor="middle" class="box-title-dark">Orquestrador Híbrido A/B</text>
-  <text x="1069" y="122" text-anchor="middle" class="box-sub">Execução Experimental Pareada:</text>
-  <text x="1069" y="139" text-anchor="middle" class="box-sub">Baseline DBI vs. TOMWare v2 Protegido</text>
-  <text x="1069" y="155" text-anchor="middle" class="box-sub">Correlação Estático vs. Dinâmico</text>
+  <text x="1069" y="103" text-anchor="middle" class="box-title-dark">Hybrid A/B Orchestrator</text>
+  <text x="1069" y="122" text-anchor="middle" class="box-sub">Paired Experimental Run:</text>
+  <text x="1069" y="139" text-anchor="middle" class="box-sub">DBI Baseline vs. Protected TOMWare v2</text>
+  <text x="1069" y="155" text-anchor="middle" class="box-sub">Static vs. Dynamic Correlation</text>
 
-  <!-- Conector Fase 1 -> Fase 2 -->
+  <!-- Connector Phase 1 -> Phase 2 -->
   <line x1="1069" y1="166" x2="1069" y2="195" stroke="#334155" stroke-width="2" marker-end="url(#arrDark)"/>
 
   <!-- ===================================================================== -->
-  <!-- FAIXA 2: FASE 2 — EXECUÇÃO DINÂMICA E MITIGAÇÃO                       -->
+  <!-- LANE 2: PHASE 2 — DYNAMIC EXECUTION AND MITIGATION                    -->
   <!-- ===================================================================== -->
   <rect x="16" y="196" width="48" height="378" rx="7" fill="url(#laneSidebar)" stroke="#64748B" stroke-width="1.2"/>
-  <text x="40" y="385" text-anchor="middle" class="lane-label" transform="rotate(-90 40 385)">FASE 2: EXECUÇÃO DINÂMICA</text>
+  <text x="40" y="385" text-anchor="middle" class="lane-label" transform="rotate(-90 40 385)">PHASE 2: DYNAMIC RUN</text>
 
-  <!-- Sub-faixa 2A: Aplicação Analisada -->
+  <!-- Sublane 2A: Analyzed application -->
   <rect x="72" y="196" width="1152" height="72" rx="8" fill="#FFEDD5" stroke="#F59E0B" stroke-width="1.2"/>
-  <text x="148" y="227" text-anchor="middle" class="sub-label">APLICAÇÃO</text>
-  <text x="148" y="242" text-anchor="middle" class="sub-label">ANALISADA</text>
+  <text x="148" y="227" text-anchor="middle" class="sub-label">APPLICATION</text>
+  <text x="148" y="242" text-anchor="middle" class="sub-label">ANALYZED</text>
 
   <rect x="466" y="209" width="368" height="44" rx="8" fill="#48BB78" stroke="#276749" stroke-width="1.5"/>
-  <text x="650" y="228" text-anchor="middle" class="box-title">Aplicação Alvo</text>
-  <text x="650" y="244" text-anchor="middle" class="box-sub-white">Execução Nativa Não Modificada sob Motor DBI</text>
+  <text x="650" y="228" text-anchor="middle" class="box-title">Target Application</text>
+  <text x="650" y="244" text-anchor="middle" class="box-sub-white">Unmodified Native Run under the DBI Engine</text>
 
-  <!-- Setas Aplicação <-> Módulos -->
+  <!-- Arrows Application <-> Modules -->
   <line x1="590" y1="253" x2="590" y2="285" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
-  <text x="578" y="274" text-anchor="end" class="arrow-lbl">Sondas de Evasão e Chamadas</text>
+  <text x="578" y="274" text-anchor="end" class="arrow-lbl">Evasion Probes and Calls</text>
 
   <line x1="710" y1="286" x2="710" y2="255" stroke="#C53030" stroke-width="1.8" marker-end="url(#arrRed)"/>
-  <text x="722" y="274" text-anchor="start" class="arrow-lbl">Respostas Transparentes / Mascaradas</text>
+  <text x="722" y="274" text-anchor="start" class="arrow-lbl">Transparent / Masked Responses</text>
 
-  <!-- Sub-faixa 2B: Módulos Ortogonais -->
+  <!-- Sublane 2B: Orthogonal modules -->
   <rect x="72" y="280" width="1152" height="148" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.2"/>
-  <text x="136" y="340" text-anchor="middle" class="sub-label">DEFESAS</text>
-  <text x="136" y="355" text-anchor="middle" class="sub-label">MODULARES</text>
-  <text x="136" y="370" text-anchor="middle" class="sub-label">TAXONOMIA</text>
+  <text x="136" y="340" text-anchor="middle" class="sub-label">MODULAR</text>
+  <text x="136" y="355" text-anchor="middle" class="sub-label">DEFENSES</text>
+  <text x="136" y="370" text-anchor="middle" class="sub-label">TAXONOMY</text>
 
-  <!-- Container Azul -->
+  <!-- Blue container -->
   <rect x="200" y="291" width="1008" height="126" rx="10" fill="url(#containerBlue)" stroke="#1E40AF" stroke-width="1.5"/>
-  <text x="704" y="311" text-anchor="middle" class="box-title">Módulos Ortogonais de Contramedidas TOMWare v2 — Cobertura 19/19 da Taxonomia</text>
+  <text x="704" y="311" text-anchor="middle" class="box-title">TOMWare v2 Orthogonal Countermeasure Modules — 19/19 Taxonomy Coverage</text>
 
-  <!-- Módulo 1 -->
+  <!-- Module 1 -->
   <rect x="216" y="321" width="318" height="84" rx="7" fill="#FFFFFF" stroke="#1E40AF" stroke-width="1.3"/>
   <rect x="216" y="321" width="318" height="25" rx="7" fill="#1E4E8C"/>
-  <text x="375" y="338" text-anchor="middle" class="box-title">Módulo 1: Transp-Structural (11 folhas)</text>
-  <text x="375" y="366" text-anchor="middle" class="box-sub">Anti-Debug, Ambiente e Linha de Comando</text>
-  <text x="375" y="383" text-anchor="middle" class="box-sub">Ocultação de Processos, Pai, IPC e Memória</text>
-  <text x="375" y="398" text-anchor="middle" class="box-sub">Bibliotecas Zero-Patch e Cache de Código</text>
+  <text x="375" y="338" text-anchor="middle" class="box-title">Module 1: Transp-Structural (11 leaves)</text>
+  <text x="375" y="366" text-anchor="middle" class="box-sub">Anti-Debug, Environment, and Command Line</text>
+  <text x="375" y="383" text-anchor="middle" class="box-sub">Hide Processes, Parent, IPC, and Memory</text>
+  <text x="375" y="398" text-anchor="middle" class="box-sub">Zero-Patch Libraries and Code Cache</text>
 
-  <!-- Módulo 2 -->
+  <!-- Module 2 -->
   <rect x="546" y="321" width="318" height="84" rx="7" fill="#FFFFFF" stroke="#166534" stroke-width="1.3"/>
   <rect x="546" y="321" width="318" height="25" rx="7" fill="#2F855A"/>
-  <text x="705" y="338" text-anchor="middle" class="box-title">Módulo 2: Transp-Temporal (4 folhas)</text>
-  <text x="705" y="366" text-anchor="middle" class="box-sub">Comportamentos e Exceções Não Suportadas</text>
-  <text x="705" y="383" text-anchor="middle" class="box-sub">Normalização de Handles e Consumo de RAM</text>
-  <text x="705" y="398" text-anchor="middle" class="box-sub">Preservação de Páginas de Guarda</text>
+  <text x="705" y="338" text-anchor="middle" class="box-title">Module 2: Transp-Temporal (4 leaves)</text>
+  <text x="705" y="366" text-anchor="middle" class="box-sub">Unsupported Behaviors and Exceptions</text>
+  <text x="705" y="383" text-anchor="middle" class="box-sub">Handle and RAM Usage Normalization</text>
+  <text x="705" y="398" text-anchor="middle" class="box-sub">Guard Page Preservation</text>
 
-  <!-- Módulo 3 -->
+  <!-- Module 3 -->
   <rect x="876" y="321" width="318" height="84" rx="7" fill="#FFFFFF" stroke="#991B1B" stroke-width="1.3"/>
   <rect x="876" y="321" width="318" height="25" rx="7" fill="#C53030"/>
-  <text x="1035" y="338" text-anchor="middle" class="box-title">Módulo 3: Overhead (4 folhas)</text>
-  <text x="1035" y="366" text-anchor="middle" class="box-sub">Latência de Compilação JIT e Carregamento</text>
-  <text x="1035" y="383" text-anchor="middle" class="box-sub">Distorção de Tempo de Execução e Hardware</text>
-  <text x="1035" y="398" text-anchor="middle" class="box-sub">Compensação de Tempo de CPU</text>
+  <text x="1035" y="338" text-anchor="middle" class="box-title">Module 3: Overhead (4 leaves)</text>
+  <text x="1035" y="366" text-anchor="middle" class="box-sub">JIT Compile and Load Latency</text>
+  <text x="1035" y="383" text-anchor="middle" class="box-sub">Execution-Time and Hardware Distortion</text>
+  <text x="1035" y="398" text-anchor="middle" class="box-sub">CPU Time Compensation</text>
 
-  <!-- Setas Módulos <-> Núcleo -->
+  <!-- Arrows Modules <-> Core -->
   <line x1="480" y1="417" x2="480" y2="449" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
-  <text x="468" y="439" text-anchor="end" class="arrow-lbl">Requisições Interceptadas</text>
+  <text x="468" y="439" text-anchor="end" class="arrow-lbl">Intercepted Requests</text>
 
   <line x1="820" y1="450" x2="820" y2="419" stroke="#2F855A" stroke-width="1.8" marker-end="url(#arrGreen)"/>
-  <text x="832" y="439" text-anchor="start" class="arrow-lbl">Estado Virtualizado e Proveniência</text>
+  <text x="832" y="439" text-anchor="start" class="arrow-lbl">Virtualized State and Provenance</text>
 
-  <!-- Sub-faixa 2C: Camada Núcleo OS / DBI -->
+  <!-- Sublane 2C: OS / DBI core layer -->
   <rect x="72" y="446" width="1152" height="128" rx="8" fill="#EDE9FE" stroke="#8B5CF6" stroke-width="1.2"/>
-  <text x="136" y="498" text-anchor="middle" class="sub-label">CAMADA</text>
-  <text x="136" y="513" text-anchor="middle" class="sub-label">NÚCLEO</text>
-  <text x="136" y="528" text-anchor="middle" class="sub-label">SO / DBI</text>
+  <text x="136" y="498" text-anchor="middle" class="sub-label">CORE</text>
+  <text x="136" y="513" text-anchor="middle" class="sub-label">LAYER</text>
+  <text x="136" y="528" text-anchor="middle" class="sub-label">OS / DBI</text>
 
   <!-- Card 1 -->
   <rect x="200" y="460" width="240" height="100" rx="8" fill="#FFFFFF" stroke="#6D28D9" stroke-width="1.3"/>
-  <text x="320" y="484" text-anchor="middle" class="box-title-dark">(1) Interceptação Zero-Patch</text>
-  <text x="320" y="505" text-anchor="middle" class="box-sub">Mediação em múltiplas camadas</text>
-  <text x="320" y="521" text-anchor="middle" class="box-sub">(API, Syscall e Instrução) sem</text>
-  <text x="320" y="537" text-anchor="middle" class="box-sub">modificar bibliotecas do SO</text>
+  <text x="320" y="484" text-anchor="middle" class="box-title-dark">(1) Zero-Patch Interception</text>
+  <text x="320" y="505" text-anchor="middle" class="box-sub">Multi-layer mediation</text>
+  <text x="320" y="521" text-anchor="middle" class="box-sub">(API, syscall, and instruction)</text>
+  <text x="320" y="537" text-anchor="middle" class="box-sub">without modifying OS libraries</text>
 
   <!-- Card 2 -->
   <rect x="456" y="460" width="240" height="100" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.3"/>
-  <text x="576" y="484" text-anchor="middle" class="box-title-dark">(2) Virtualização de Artefatos</text>
-  <text x="576" y="505" text-anchor="middle" class="box-sub">Registro unificado ocultando</text>
-  <text x="576" y="521" text-anchor="middle" class="box-sub">processos, módulos, regiões de</text>
-  <text x="576" y="537" text-anchor="middle" class="box-sub">memória e baselines do DBI</text>
+  <text x="576" y="484" text-anchor="middle" class="box-title-dark">(2) Artifact Virtualization</text>
+  <text x="576" y="505" text-anchor="middle" class="box-sub">Unified registry hiding</text>
+  <text x="576" y="521" text-anchor="middle" class="box-sub">processes, modules, memory</text>
+  <text x="576" y="537" text-anchor="middle" class="box-sub">regions, and DBI baselines</text>
 
   <!-- Card 3 -->
   <rect x="712" y="460" width="240" height="100" rx="8" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.3"/>
-  <text x="832" y="484" text-anchor="middle" class="box-title-dark">(3) Relógio Virtual Monotônico</text>
-  <text x="832" y="505" text-anchor="middle" class="box-sub">Modelo temporal unificado 64 bits</text>
-  <text x="832" y="521" text-anchor="middle" class="box-sub">absorvendo latência JIT e API</text>
-  <text x="832" y="537" text-anchor="middle" class="box-sub">com zero regressões de relógio</text>
+  <text x="832" y="484" text-anchor="middle" class="box-title-dark">(3) Monotonic Virtual Clock</text>
+  <text x="832" y="505" text-anchor="middle" class="box-sub">Unified 64-bit time model</text>
+  <text x="832" y="521" text-anchor="middle" class="box-sub">absorbing JIT and API latency</text>
+  <text x="832" y="537" text-anchor="middle" class="box-sub">with zero clock regressions</text>
 
   <!-- Card 4 -->
   <rect x="968" y="460" width="240" height="100" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.3"/>
-  <text x="1088" y="484" text-anchor="middle" class="box-title-dark">(4) Atribuição de Origem</text>
-  <text x="1088" y="505" text-anchor="middle" class="box-sub">Separa sondas evasivas do alvo</text>
-  <text x="1088" y="521" text-anchor="middle" class="box-sub">de chamadas benignas do SO</text>
-  <text x="1088" y="537" text-anchor="middle" class="box-sub">(0% falsos positivos)</text>
+  <text x="1088" y="484" text-anchor="middle" class="box-title-dark">(4) Origin Attribution</text>
+  <text x="1088" y="505" text-anchor="middle" class="box-sub">Separates target evasion probes</text>
+  <text x="1088" y="521" text-anchor="middle" class="box-sub">from benign OS calls</text>
+  <text x="1088" y="537" text-anchor="middle" class="box-sub">(0% false positives)</text>
 
   <!-- ===================================================================== -->
-  <!-- FAIXA 3: FINALIZAÇÃO E RELATÓRIO HÍBRIDO                              -->
+  <!-- LANE 3: FINALIZATION AND HYBRID REPORT                                -->
   <!-- ===================================================================== -->
   <rect x="16" y="586" width="48" height="98" rx="7" fill="#C6F6D5" stroke="#2F855A" stroke-width="1.2"/>
-  <text x="40" y="635" text-anchor="middle" class="lane-label" transform="rotate(-90 40 635)">FINALIZAÇÃO</text>
+  <text x="40" y="635" text-anchor="middle" class="lane-label" transform="rotate(-90 40 635)">FINISH</text>
 
   <rect x="72" y="586" width="1152" height="98" rx="8" fill="#F0FDF4" stroke="#48BB78" stroke-width="1.3"/>
 
-  <!-- Conector Fase 2 -> Finalização -->
+  <!-- Connector Phase 2 -> Finalization -->
   <line x1="210" y1="574" x2="210" y2="606" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
 
   <!-- Caixa 1 -->
   <rect x="114" y="608" width="210" height="54" rx="8" fill="#68D391" stroke="#276749" stroke-width="1.4"/>
-  <text x="219" y="632" text-anchor="middle" class="box-title-dark">Encerramento da Execução</text>
-  <text x="219" y="649" text-anchor="middle" class="box-sub">Finalização Segura do Processo</text>
+  <text x="219" y="632" text-anchor="middle" class="box-title-dark">Execution Shutdown</text>
+  <text x="219" y="649" text-anchor="middle" class="box-sub">Safe Process Finalization</text>
 
   <line x1="324" y1="635" x2="392" y2="635" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
 
   <!-- Caixa 2 -->
   <rect x="398" y="605" width="330" height="60" rx="8" fill="#68D391" stroke="#276749" stroke-width="1.4"/>
-  <text x="563" y="629" text-anchor="middle" class="box-title-dark">Agregação de Telemetria em Memória</text>
-  <text x="563" y="647" text-anchor="middle" class="box-sub">Zero I/O em Disco no Fluxo • Métricas das 19 Folhas</text>
+  <text x="563" y="629" text-anchor="middle" class="box-title-dark">In-Memory Telemetry Aggregation</text>
+  <text x="563" y="647" text-anchor="middle" class="box-sub">Zero Disk I/O on the Path • Metrics for 19 Leaves</text>
 
   <line x1="728" y1="635" x2="796" y2="635" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
 
   <!-- Caixa 3 -->
   <rect x="802" y="596" width="406" height="78" rx="8" fill="#FFFFFF" stroke="#276749" stroke-width="1.5"/>
   <rect x="802" y="596" width="406" height="22" rx="7" fill="#276749"/>
-  <text x="1005" y="611" text-anchor="middle" class="box-title">RELATÓRIO HÍBRIDO DE AVALIAÇÃO</text>
-  <text x="1005" y="636" text-anchor="middle" class="box-sub">Correlação Estático vs. Dinâmico • Transparência (19/19)</text>
-  <text x="1005" y="655" text-anchor="middle" class="box-sub">Veredito Atribuído de Evasão (Alvo vs. Ruído do SO)</text>
+  <text x="1005" y="611" text-anchor="middle" class="box-title">HYBRID EVALUATION REPORT</text>
+  <text x="1005" y="636" text-anchor="middle" class="box-sub">Static vs. Dynamic Correlation • Transparency (19/19)</text>
+  <text x="1005" y="655" text-anchor="middle" class="box-sub">Attributed Evasion Verdict (Target vs. OS Noise)</text>
 </svg>

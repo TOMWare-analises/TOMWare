@@ -1,5 +1,5 @@
 #Requires -Version 5.1
-# JCVHT revision (c05a1271): matched oracles on HOST. Do not use the campaign VM.
+# 31-PE revision (c05a1271): matched oracles on HOST. Do not use the campaign VM.
 param(
     [int]$N = 30,
     [string]$RepoRoot = ""
@@ -15,7 +15,7 @@ $apps = Join-Path $RepoRoot "experiment\apps\oracles"
 $outDir = Join-Path $PSScriptRoot "results"
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
-function Stop-JcvhtLeftovers {
+function Stop-PackLeftovers {
     $names = @(
         "pin", "TestOverhead", "TestAntiDebug", "TestProcessEnum",
         "TestGetEnvironments", "TestMemoryScan", "TestModule32", "TestConcurrentWaits"
@@ -35,13 +35,13 @@ function Invoke-PinApp {
         [int]$TimeoutSec = 90
     )
     $exe = if ($ExePath) { $ExePath } else { Join-Path $apps $ExeName }
-    Stop-JcvhtLeftovers
+    Stop-PackLeftovers
     $argList = @("-t", $dll)
     if ($Knobs) { $argList += ($Knobs -split "\s+" | Where-Object { $_ }) }
     $argList += @("--", $exe)
     $tag = [Guid]::NewGuid().ToString("N")
-    $outF = Join-Path $env:TEMP "jcvht_out_$tag.txt"
-    $errF = Join-Path $env:TEMP "jcvht_err_$tag.txt"
+    $outF = Join-Path $env:TEMP "pack31_out_$tag.txt"
+    $errF = Join-Path $env:TEMP "pack31_err_$tag.txt"
     $observed = Start-ObservedProcess -FilePath $pin -ArgumentList $argList `
         -WorkingDirectory $RepoRoot -StdoutPath $outF -StderrPath $errF
     $p = $observed.Process
@@ -49,7 +49,7 @@ function Invoke-PinApp {
     if (-not $p.WaitForExit($TimeoutSec * 1000)) {
         $timedOut = $true
         Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-        Stop-JcvhtLeftovers
+        Stop-PackLeftovers
     }
     $code = Complete-ObservedProcess -Observed $observed -WaitMs 500
     $stdout = Get-Content $outF -Raw -ErrorAction SilentlyContinue
@@ -70,12 +70,12 @@ function Parse-Overhead([string]$text) {
     $ticks = $null
     $thr = $null
     $ok = $null
-    if ($text -match "Ticks \+ Latencia:\s*([0-9.]+),\s*Limite:\s*([0-9.]+)") {
+    if ($text -match "Ticks \+ Latenc(?:y|ia):\s*([0-9.]+),\s*(?:Limite|Limit):\s*([0-9.]+)") {
         $ticks = [double]$Matches[1]
         $thr = [double]$Matches[2]
     }
-    if ($text -match "OK - nenhuma anomalia") { $ok = $true }
-    elseif ($text -match "Overhead anomalo") { $ok = $false }
+    if ($text -match "OK - (?:nenhuma anomalia|no anomaly)") { $ok = $true }
+    elseif ($text -match "Overhead anomalo|Overhead anomaly") { $ok = $false }
     return [PSCustomObject]@{ Ticks = $ticks; Threshold = $thr; BelowThreshold = $ok }
 }
 
@@ -142,7 +142,7 @@ $funcRows = foreach ($f in $func) {
     $r = Invoke-PinApp -Knobs $f.Knobs -ExeName $f.Exe
     $clip = ""
     if ($r.StdOut) {
-        $clip = (($r.StdOut -split "`n") | Where-Object { $_ -match "pin\.exe|Resumo|Alerta|OK -|Overhead|ZZZ_|PIN_|memcmp|Ticks" } | Select-Object -First 12) -join " | "
+        $clip = (($r.StdOut -split "`n") | Where-Object { $_ -match "pin\.exe|Resumo|Occurrence summary|Alerta|Alert|OK -|Overhead|ZZZ_|PIN_|memcmp|Ticks" } | Select-Object -First 12) -join " | "
     }
     if ($r.StdErr -match "assertion failed") { $clip = "PIN_IPC_ASSERT " + $clip }
     if ($r.TimedOut) { $clip = "TIMEOUT " + $clip }
@@ -163,8 +163,8 @@ $extraExe = @(
 $extraRows = foreach ($e in $extraExe) {
     if ($e.Native) {
         $tag = [Guid]::NewGuid().ToString("N")
-        $outF = Join-Path $env:TEMP "jcvht_out_$tag.txt"
-        $errF = Join-Path $env:TEMP "jcvht_err_$tag.txt"
+        $outF = Join-Path $env:TEMP "pack31_out_$tag.txt"
+        $errF = Join-Path $env:TEMP "pack31_err_$tag.txt"
         $p = Start-Process -FilePath $e.Path -NoNewWindow -Wait -PassThru -RedirectStandardOutput $outF -RedirectStandardError $errF
         $stdout = Get-Content $outF -Raw -ErrorAction SilentlyContinue
         Remove-Item $outF, $errF -Force -ErrorAction SilentlyContinue

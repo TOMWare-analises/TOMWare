@@ -1,57 +1,57 @@
-# Etapa 8 � bloqueio documentado (Arancino)
+# Step 8 — documented block (Arancino)
 
-Data: 2026-10-23. Host only. Sem clone, sem build, sem bake-off na VM.
-Decisao: **bloqueio**. Nao ha comparacao experimental justa no protocolo Pin 3.28 / 100 PE x64.
+Date: 2026-10-23. Host only. No clone, no build, no bake-off on the VM.
+Decision: **block**. There is no fair experimental comparison under the Pin 3.28 / 100 PE x64 protocol.
 
-## Decisao
+## Decision
 
-Nao se corre Arancino contra TOMWare.M nesta revisao.
-O manuscrito ja diz isso (Table 1; Sec. V-C). Esta etapa so **fecha a evidencia** do porqu�.
-Nao se reivindica superioridade em cobertura, compatibilidade ou custo.
+Arancino is not run against TOMWare.M in this revision.
+The manuscript already says so (Table 1; Sec. V-C). This step only **closes the evidence** for why.
+No superiority is claimed for coverage, compatibility, or cost.
 
-## O que existe (factos)
+## What exists (facts)
 
-| Item | Evidencia |
+| Item | Evidence |
 |---|---|
-| Arancino no repo TOMWare | **Ausente.** Glob `*Arancino*` = 0. Tambem 0 para COBAI e Peekaboo. |
-| Fonte publica | [necst/arancino](https://github.com/necst/arancino), HEAD `7de9dd89` (2017-06-06). `pushed_at` GitHub 2022-04-28; ultimo commit de codigo 2017. |
-| Pin exigido pelo README do Arancino | **Pin 2.14-71313-msvc10-windows** (`src/README.md`). VS **2010 obrigatorio**. |
-| Arquitetura do Arancino | Artigo DIMVA 2017 [4]: *�Arancino currently supports only 32-bit binaries�*; 64-bit fica como trabalho futuro (WoW64 / far jmp). Release usa `ScyllaDLLx86.dll`. |
-| Pin desta campanha | **3.28.98749** (`pin/README`; `01_freeze/freeze_meta.json`). Kit **tem** `ia32\bin\pin.exe` e `intel64\bin\pin.exe`. |
-| Corpus `corpus_aligned_10k` | **100/100 x64.** Zero linhas `,x86,` em `corpus.csv`. |
+| Arancino in the TOMWare repo | **Absent.** Glob `*Arancino*` = 0. Also 0 for COBAI and Peekaboo. |
+| Public source | [necst/arancino](https://github.com/necst/arancino), HEAD `7de9dd89` (2017-06-06). GitHub `pushed_at` 2022-04-28; last code commit 2017. |
+| Pin required by the Arancino README | **Pin 2.14-71313-msvc10-windows** (`src/README.md`). VS **2010 required**. |
+| Arancino architecture | DIMVA 2017 paper [4]: *“Arancino currently supports only 32-bit binaries”*; 64-bit is left as future work (WoW64 / far jmp). The release uses `ScyllaDLLx86.dll`. |
+| Pin for this campaign | **3.28.98749** (`pin/README`; `01_freeze/freeze_meta.json`). The kit **has** `ia32\bin\pin.exe` and `intel64\bin\pin.exe`. |
+| Corpus `corpus_aligned_10k` | **100/100 x64.** Zero `,x86,` rows in `corpus.csv`. |
 
-`pin.exe -version` no host nao foi usado: Pin no host trava IPC (regra do laboratorio: Pin so na VM). A versao fica no README e no manifesto congelado.
+`pin.exe -version` was not used on the host: Pin on the host stalls IPC (lab rule: Pin only on the VM). The version stays in the README and in the frozen manifest.
 
-## Por que bake-off nao e valido aqui
+## Why a bake-off is not valid here
 
-Qualquer �Arancino vs TOMWare.M� neste setup mistura pelo menos quatro factores:
+Any “Arancino vs TOMWare.M” in this setup mixes at least four factors:
 
-1. **Geracao do Pin** � 2.14 (2015, CRT/VS2010) vs 3.28 (API, PinCRT, layout). Portar o codigo 2017 para 3.28 **nao e o Arancino publicado**; e outra ferramenta.
-2. **ISA do alvo** � Arancino e 32-bit. Os 100 PE da campanha sao x64. `ia32\bin\pin.exe` do kit 3.28 nao instrumenta este corpus.
-3. **Protocolo** � 9 bracos NAT/EMPTY/TMW0/modulos/`-da`, 60 s, coletor 2.1, semente 705851366. Arancino e um unpacker integrado (`-antiev` / PINdemonium), nao knobs independentes no mesmo ladder.
-4. **Ambiente** � paper: VirtualBox + Windows 7, 7006 amostras VT 2016�2017. Aqui: VMware Windows 10, 100 PE 2026. OS e corpus sao confounders.
+1. **Pin generation** — 2.14 (2015, CRT/VS2010) vs 3.28 (API, PinCRT, layout). Porting the 2017 code to 3.28 **is not the published Arancino**; it is another tool.
+2. **Target ISA** — Arancino is 32-bit. The 100 campaign PEs are x64. `ia32\bin\pin.exe` from the 3.28 kit does not instrument this corpus.
+3. **Protocol** — 9 arms NAT/EMPTY/TMW0/modules/`-da`, 60 s, collector 2.1, seed 705851366. Arancino is an integrated unpacker (`-antiev` / PINdemonium), not independent knobs on the same ladder.
+4. **Environment** — paper: VirtualBox + Windows 7, 7006 VT samples 2016–2017. Here: VMware Windows 10, 100 PE 2026. OS and corpus are confounders.
 
-Caminhos rejeitados (nao executar):
+Rejected paths (do not execute):
 
-- Compilar `PinUnpacker.sln` com VS2010 + Pin 2.14 numa VM extra: outro Pin, outro OS, outro corpus ? nao compara.
-- Compilar o fonte 2017 contra Pin 3.28 ia32: unofficial; API Pin 2.x; ainda 32-bit; corpus x64 fora.
-- Reescrever Arancino para x64/Pin 3.28: implementacao nova, fora do prazo da revisao, e deixaria de ser o [4].
+- Build `PinUnpacker.sln` with VS2010 + Pin 2.14 on an extra VM: another Pin, another OS, another corpus — not comparable.
+- Build the 2017 source against Pin 3.28 ia32: unofficial; Pin 2.x API; still 32-bit; x64 corpus excluded.
+- Rewrite Arancino for x64/Pin 3.28: a new implementation, outside the revision deadline, and it would stop being [4].
 
-## O que o artigo pode (e nao pode) dizer
+## What the paper may (and may not) say
 
-Pode (ja esta no texto de 13/10; manter na Etapa 9):
+May (already in the 13/10 text; keep in Step 9):
 
-- Table 1: Arancino e o Pintool defensivo mais proximo; beneficio comparativo **nao testado**.
-- Sec. V-C: *�No direct experimental comparison was conducted with Arancino [4].�*
-- Cartas R1.3 / R2.5: so tabela arquitetural; sem ranking experimental.
+- Table 1: Arancino is the closest defensive pintool; comparative benefit **not tested**.
+- Sec. V-C: *“No direct experimental comparison was conducted with Arancino [4].”*
+- Letters R1.3 / R2.5: architectural table only; no experimental ranking.
 
-Nao pode:
+May not:
 
-- �TOMWare.M supera o Arancino.�
-- Qualquer numero de cobertura / crash / memoria / tempo versus Arancino, COBAI ou Peekaboo.
-- Apresentar o kit `ia32` do Pin 3.28 como se tornasse o bake-off viavel.
+- “TOMWare.M beats Arancino.”
+- Any coverage / crash / memory / time number versus Arancino, COBAI, or Peekaboo.
+- Present the Pin 3.28 `ia32` kit as if it made the bake-off viable.
 
-Future work (Etapa 9, pedido 23/10): (a) TOMWare Win32 + Pin 3.28 ia32, oraculos e corpus 32-bit opcional; (b) bake-off Arancino num protocolo 32-bit partilhado. Texto para o �VIII: `09_values/FUTURE_WORK.md`. Nao e debito desta revisao.
+Future work (Step 9, request 23/10): (a) TOMWare Win32 + Pin 3.28 ia32, oracles, and an optional 32-bit corpus; (b) Arancino bake-off on a shared 32-bit protocol. Text for section VIII: `09_values/FUTURE_WORK.md`. This is not a debt of this revision.
 
 ## Prep status (2026-12, phd-v2-framework) — still NOT a bake-off
 
@@ -64,10 +64,10 @@ Future work (Etapa 9, pedido 23/10): (a) TOMWare Win32 + Pin 3.28 ia32, oraculos
 
 Conclusion unchanged: architectural prep for (a) advanced; (b) bake-off remains invalid until a shared 32-bit protocol exists. Do **not** claim coverage/crash/perf vs Arancino.
 
-## Relacao com COBAI / Peekaboo
+## Relation to COBAI / Peekaboo
 
-Ausentes do repo. Sao arquitecturas diferentes (DBI dedicada; extracao de comportamento), nao Pintools no Pin 3.28. Continua so Table 1.
+Absent from the repo. They are different architectures (dedicated DBI; behavior extraction), not pintools on Pin 3.28. Table 1 remains the only comparison.
 
 ## Snapshot / VM
 
-Nao precisa. Nada a instalar no guest. Restaurar `tomware_go` so se a proxima etapa suja a VM (Etapa 9 e host).
+Not needed. Nothing to install on the guest. Restore `tomware_go` only if the next step dirties the VM (Step 9 is host-only).

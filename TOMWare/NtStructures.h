@@ -44,7 +44,7 @@
 #define CONST               const
 #endif
 
-typedef UINT64 HWND;   // HWND é normalmente um ponteiro ou um valor integral
+typedef UINT64 HWND;   // HWND is normally a pointer or an integer value
 typedef const char* LPCTSTR;
 typedef void* HINSTANCE;
 typedef void* LPVOID;
@@ -62,8 +62,8 @@ typedef LONG NTSTATUS;
 typedef wchar_t WCHAR; // Caracter de 16 bits no Windows
 typedef unsigned long ULONG;
 typedef ULONG* PULONG;
-typedef wchar_t* PWSTR; // Ponteiro para uma string de caracteres wide (Unicode)
-typedef void* HANDLE; // Um identificador para um objeto do Windows
+typedef wchar_t* PWSTR; // Pointer to a wide-character (Unicode) string
+typedef void* HANDLE; // Identifier for a Windows object
 
 
 typedef unsigned long       DWORD;
@@ -100,27 +100,27 @@ typedef ULONG_PTR SIZE_T, * PSIZE_T;
 typedef struct _UNICODE_STRING {
     USHORT Length;
     USHORT MaximumLength;
-    PWSTR  Buffer; //PWSTR alterado para o tipo PVOID
+    PWSTR  Buffer; // PWSTR changed to PVOID
 } UNICODE_STRING;
 typedef UNICODE_STRING* PUNICODE_STRING;
 typedef const UNICODE_STRING* PCUNICODE_STRING;
 
 typedef struct _OBJECT_ATTRIBUTES {
-    ULONG Length;                   // Tamanho da estrutura em bytes
-    HANDLE RootDirectory;           // Handle para o diretório raiz (ou NULL)
-    PUNICODE_STRING ObjectName;     // Nome do objeto (pode ser NULL)
+    ULONG Length;                   // Structure size in bytes
+    HANDLE RootDirectory;           // Handle to the root directory (or NULL)
+    PUNICODE_STRING ObjectName;     // Object name (may be NULL)
     ULONG Attributes;               // Flags de atributos
-    PVOID SecurityDescriptor;       // Descritor de segurança (ou NULL)
-    PVOID SecurityQualityOfService; // Qualidade de serviço de segurança (ou NULL)
+    PVOID SecurityDescriptor;       // Security descriptor (or NULL)
+    PVOID SecurityQualityOfService; // Security quality of service (or NULL)
 } OBJECT_ATTRIBUTES, * POBJECT_ATTRIBUTES;
 
 
 typedef enum _PROCESSINFOCLASS
 {
-    ProcessBasicInformation, // q: PROCESS_BASIC_INFORMATION, PROCESS_EXTENDED_BASIC_INFORMATION // Themida antianalisys, é antidebug?
-    ProcessQuotaLimits, // qs: QUOTA_LIMITS, QUOTA_LIMITS_EX // Themida antianalisys, é antidebug?
+    ProcessBasicInformation, // q: PROCESS_BASIC_INFORMATION, PROCESS_EXTENDED_BASIC_INFORMATION // Themida anti-analysis, is this anti-debug?
+    ProcessQuotaLimits, // qs: QUOTA_LIMITS, QUOTA_LIMITS_EX // Themida anti-analysis, is this anti-debug?
     ProcessIoCounters, // q: IO_COUNTERS
-    ProcessVmCounters, // q: VM_COUNTERS, VM_COUNTERS_EX, VM_COUNTERS_EX2 // Themida antianalisys, é antidebug?
+    ProcessVmCounters, // q: VM_COUNTERS, VM_COUNTERS_EX, VM_COUNTERS_EX2 // Themida anti-analysis, is this anti-debug?
     ProcessTimes, // q: KERNEL_USER_TIMES
     ProcessBasePriority, // s: KPRIORITY
     ProcessRaisePriority, // s: ULONG
@@ -331,10 +331,10 @@ typedef struct _PEB {
     ULONG SessionId;
 } PEB, * PPEB;
 
-// Definição da estrutura PROCESS_BASIC_INFORMATION
+// PROCESS_BASIC_INFORMATION structure definition
 typedef struct _PROCESS_BASIC_INFORMATION {
     NTSTATUS ExitStatus;
-    PPEB PebBaseAddress;  // Usando PVOID em vez de PPEB
+    PPEB PebBaseAddress;  // Using PVOID instead of PPEB
     ULONG_PTR AffinityMask;
     LONG BasePriority;
     ULONG_PTR UniqueProcessId;
@@ -480,105 +480,105 @@ typedef struct DECLSPEC_ALIGN(16) _MEMORY_BASIC_INFORMATION64 {
 // End Memory Basic Info
 
 
-// Definição do IMAGE_DATA_DIRECTORY
+// IMAGE_DATA_DIRECTORY definition
 typedef struct _IMAGE_DATA_DIRECTORY {
-    uint32_t VirtualAddress; // Endereço virtual
-    uint32_t Size;           // Tamanho
+    uint32_t VirtualAddress; // Virtual address
+    uint32_t Size;           // Size
 } IMAGE_DATA_DIRECTORY;
 
-// Estrutura IMAGE_FILE_HEADER
+// IMAGE_FILE_HEADER structure
 typedef struct _IMAGE_FILE_HEADER {
-    uint16_t Machine;              // Identifica a arquitetura do processador
-    uint16_t NumberOfSections;     // Número de seções no arquivo
-    uint32_t TimeDateStamp;        // Data e hora de criação
-    uint32_t PointerToSymbolTable; // Ponteiro para a tabela de símbolos (se aplicável)
-    uint32_t NumberOfSymbols;      // Número de símbolos (se aplicável)
-    uint16_t SizeOfOptionalHeader; // Tamanho do cabeçalho opcional
-    uint16_t Characteristics;       // Características do arquivo
+    uint16_t Machine;              // Identifies the processor architecture
+    uint16_t NumberOfSections;     // Number of sections in the file
+    uint32_t TimeDateStamp;        // Creation date and time
+    uint32_t PointerToSymbolTable; // Pointer to the symbol table (if applicable)
+    uint32_t NumberOfSymbols;      // Number of symbols (if applicable)
+    uint16_t SizeOfOptionalHeader; // Size of the optional header
+    uint16_t Characteristics;       // File characteristics
 } IMAGE_FILE_HEADER;
 
-// Estrutura IMAGE_OPTIONAL_HEADER
+// IMAGE_OPTIONAL_HEADER structure
 typedef struct _IMAGE_OPTIONAL_HEADER {
-    uint16_t Magic;                       // Identifica o formato do cabeçalho
-    uint8_t MajorLinkerVersion;           // Versão principal do vinculador
-    uint8_t MinorLinkerVersion;           // Versão secundária do vinculador
-    uint32_t SizeOfCode;                  // Tamanho da seção de código
-    uint32_t SizeOfInitializedData;       // Tamanho da seção de dados inicializados
-    uint32_t SizeOfUninitializedData;     // Tamanho da seção de dados não inicializados
-    uint32_t AddressOfEntryPoint;         // Endereço do ponto de entrada
-    uint32_t BaseOfCode;                  // Endereço base da seção de código
-    uint32_t BaseOfData;                  // Endereço base da seção de dados (opcional)
-    uint32_t ImageBase;                   // Endereço base do módulo na memória
-    uint32_t SectionAlignment;             // Alinhamento das seções na memória
-    uint32_t FileAlignment;                // Alinhamento das seções no arquivo
-    uint16_t MajorOperatingSystemVersion; // Versão principal do sistema operacional
-    uint16_t MinorOperatingSystemVersion; // Versão secundária do sistema operacional
-    uint16_t MajorImageVersion;           // Versão principal da imagem
-    uint16_t MinorImageVersion;           // Versão secundária da imagem
-    uint16_t MajorSubsystemVersion;       // Versão principal do subsistema
-    uint16_t MinorSubsystemVersion;       // Versão secundária do subsistema
-    uint32_t Win32VersionValue;           // Valor da versão do Windows
-    uint32_t SizeOfImage;                 // Tamanho da imagem (na memória)
-    uint32_t SizeOfHeaders;               // Tamanho dos cabeçalhos
-    uint32_t CheckSum;                    // Checksum do arquivo
-    uint16_t Subsystem;                   // Subsistema para o qual o arquivo foi criado
-    uint16_t DLLCharacteristics;          // Características do DLL
-    uint32_t SizeOfStackReserve;          // Tamanho da pilha reservada
-    uint32_t SizeOfStackCommit;           // Tamanho da pilha comprometida
-    uint32_t SizeOfHeapReserve;           // Tamanho do heap reservado
-    uint32_t SizeOfHeapCommit;            // Tamanho do heap comprometido
+    uint16_t Magic;                       // Identifies the header format
+    uint8_t MajorLinkerVersion;           // Major linker version
+    uint8_t MinorLinkerVersion;           // Minor linker version
+    uint32_t SizeOfCode;                  // Size of the code section
+    uint32_t SizeOfInitializedData;       // Size of initialized data
+    uint32_t SizeOfUninitializedData;     // Size of uninitialized data
+    uint32_t AddressOfEntryPoint;         // Entry-point address
+    uint32_t BaseOfCode;                  // Base address of the code section
+    uint32_t BaseOfData;                  // Base address of the data section (optional)
+    uint32_t ImageBase;                   // Base address of the module in memory
+    uint32_t SectionAlignment;             // Section alignment in memory
+    uint32_t FileAlignment;                // Section alignment in the file
+    uint16_t MajorOperatingSystemVersion; // Major operating-system version
+    uint16_t MinorOperatingSystemVersion; // Minor operating-system version
+    uint16_t MajorImageVersion;           // Major image version
+    uint16_t MinorImageVersion;           // Minor image version
+    uint16_t MajorSubsystemVersion;       // Major subsystem version
+    uint16_t MinorSubsystemVersion;       // Minor subsystem version
+    uint32_t Win32VersionValue;           // Windows version value
+    uint32_t SizeOfImage;                 // Size of the image (in memory)
+    uint32_t SizeOfHeaders;               // Size of the headers
+    uint32_t CheckSum;                    // File checksum
+    uint16_t Subsystem;                   // Subsystem the file was built for
+    uint16_t DLLCharacteristics;          // DLL characteristics
+    uint32_t SizeOfStackReserve;          // Reserved stack size
+    uint32_t SizeOfStackCommit;           // Committed stack size
+    uint32_t SizeOfHeapReserve;           // Reserved heap size
+    uint32_t SizeOfHeapCommit;            // Committed heap size
     uint16_t LoaderFlags;                 // Indicadores de carregamento
-    uint16_t NumberOfRvaAndSizes;         // Número de RVA e tamanhos
-    IMAGE_DATA_DIRECTORY DataDirectory[16]; // Diretórios de dados
+    uint16_t NumberOfRvaAndSizes;         // Number of RVAs and sizes
+    IMAGE_DATA_DIRECTORY DataDirectory[16]; // Data directories
 } IMAGE_OPTIONAL_HEADER;
 
 
 
-// Estrutura IMAGE_DOS_HEADER
+// IMAGE_DOS_HEADER structure
 typedef struct _IMAGE_DOS_HEADER {
     uint16_t e_magic;     // 0x5A4D "MZ"
-    uint16_t e_cblp;      // Número de bytes no último página
-    uint16_t e_cp;        // Número de páginas
-    uint16_t e_crlc;      // Número de relocações
-    uint16_t e_cparhdr;   // Tamanho do cabeçalho em parágrafos
-    uint16_t e_minalloc;  // Tamanho mínimo da memória requerida
-    uint16_t e_maxalloc;  // Tamanho máximo da memória requerida
-    uint16_t e_ss;        // Número da seção de pilha
-    uint16_t e_sp;        // Offset da pilha
+    uint16_t e_cblp;      // Number of bytes on the last page
+    uint16_t e_cp;        // Number of pages
+    uint16_t e_crlc;      // Number of relocations
+    uint16_t e_cparhdr;   // Header size in paragraphs
+    uint16_t e_minalloc;  // Minimum required memory
+    uint16_t e_maxalloc;  // Maximum required memory
+    uint16_t e_ss;        // Stack section number
+    uint16_t e_sp;        // Stack offset
     uint16_t e_csum;      // Checksum
-    uint16_t e_ip;        // Offset do programa
-    uint16_t e_cs;        // Número do segmento
-    uint16_t e_lfarlc;    // Offset do cabeçalho em bytes
-    uint16_t e_ovno;      // Número de número de versão
-    uint16_t e_res[4];    // Reservado
-    uint16_t e_oemid;     // ID do OEM
-    uint16_t e_oeminfo;   // Informação do OEM
-    uint16_t e_res2[10];  // Reservado
-    int32_t e_lfanew;     // Offset para o cabeçalho PE
+    uint16_t e_ip;        // Program offset
+    uint16_t e_cs;        // Segment number
+    uint16_t e_lfarlc;    // Header offset in bytes
+    uint16_t e_ovno;      // Version number
+    uint16_t e_res[4];    // Reserved
+    uint16_t e_oemid;     // OEM ID
+    uint16_t e_oeminfo;   // OEM information
+    uint16_t e_res2[10];  // Reserved
+    int32_t e_lfanew;     // Offset to the PE header
 } IMAGE_DOS_HEADER;
 
-// Estrutura IMAGE_NT_HEADERS
+// IMAGE_NT_HEADERS structure
 typedef struct _IMAGE_NT_HEADERS {
     uint32_t Signature;                // 0x00004550 "PE\0\0"
-    IMAGE_FILE_HEADER FileHeader;      // Cabeçalho do arquivo
-    IMAGE_OPTIONAL_HEADER OptionalHeader; // Cabeçalho opcional
+    IMAGE_FILE_HEADER FileHeader;      // File header
+    IMAGE_OPTIONAL_HEADER OptionalHeader; // Optional header
 } IMAGE_NT_HEADERS;
 
-// Estrutura IMAGE_SECTION_HEADER
+// IMAGE_SECTION_HEADER structure
 typedef struct _IMAGE_SECTION_HEADER {
-    uint8_t Name[8];                   // Nome da seção
+    uint8_t Name[8];                   // Section name
     union {
         uint32_t PhysicalAddress;
         uint32_t VirtualSize;
     } Misc;
-    uint32_t VirtualAddress;           // Endereço virtual da seção
-    uint32_t SizeOfRawData;            // Tamanho dos dados brutos
-    uint32_t PointerToRawData;         // Ponteiro para os dados brutos
-    uint32_t PointerToRelocations;     // Ponteiro para relocação
-    uint32_t PointerToLinenumbers;     // Ponteiro para números de linha
-    uint16_t NumberOfRelocations;      // Número de relocação
-    uint16_t NumberOfLinenumbers;      // Número de números de linha
-    uint32_t Characteristics;           // Características da seção
+    uint32_t VirtualAddress;           // Virtual address of the section
+    uint32_t SizeOfRawData;            // Size of raw data
+    uint32_t PointerToRawData;         // Pointer to the raw data
+    uint32_t PointerToRelocations;     // Pointer to relocations
+    uint32_t PointerToLinenumbers;     // Pointer to line numbers
+    uint16_t NumberOfRelocations;      // Number of relocations
+    uint16_t NumberOfLinenumbers;      // Number of line numbers
+    uint32_t Characteristics;           // Section characteristics
 } IMAGE_SECTION_HEADER;
 //#define IMAGE_FIRST_SECTION(ntHeader) ((IMAGE_SECTION_HEADER *)((BYTE *)(ntHeader) + sizeof(IMAGE_NT_HEADERS)))
 #ifndef IMAGE_DOS_SIGNATURE

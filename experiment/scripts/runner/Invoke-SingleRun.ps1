@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Executa uma corrida experimental individual de forma auditavel e com gravacao atomica (TOMWare.M).
+  Run one experimental trial in an auditable way with an atomic write (TOMWare.M).
 #>
 param(
     [Parameter(Mandatory = $true)]
@@ -66,9 +66,9 @@ $stdoutPath = Join-Path $stdoutDir "$runId.stdout.txt"
 $stderrPath = Join-Path $stderrDir "$runId.stderr.txt"
 $timeSeriesPath = Join-Path $resourcesDir "$($runId)_resources.csv"
 
-# Idempotencia segura: nao sobrescrever silenciosamente execucao concluida
+# Safe idempotency: do not silently overwrite a completed run
 if (Test-Path $finalJsonPath) {
-    Write-Host "    [SKIP] Execucao ja concluida anteriormente: $runId" -ForegroundColor DarkGray
+    Write-Host "    [SKIP] Run already completed earlier: $runId" -ForegroundColor DarkGray
     return [PSCustomObject]@{
         RunId  = $runId
         Status = "already_completed"
@@ -76,7 +76,7 @@ if (Test-Path $finalJsonPath) {
     }
 }
 
-# 1. Localizar binario da amostra
+# 1. Locate the sample binary
 $samplePath = $null
 $candidateDirs = @(
     (Join-Path $RepoRoot "samples/benign"),
@@ -106,7 +106,7 @@ if (-not $samplePath) {
     if ($found) { $samplePath = $found.FullName }
 }
 
-# 2. Verificacao do hash antes da execucao
+# 2. Check the hash before the run
 $hashValid = $false
 $actualSha256 = ""
 if ($samplePath -and (Test-Path $samplePath)) {
@@ -116,7 +116,7 @@ if ($samplePath -and (Test-Path $samplePath)) {
     }
 }
 
-# 3. Limpeza pre-execucao de processos residuais
+# 3. Pre-run cleanup of leftover processes
 Stop-ProcessTreeGuaranteed -SamplePath $samplePath
 
 # Ferramentas auxiliares
@@ -135,7 +135,7 @@ if ($DryRun) {
     }
 }
 
-# Tratamento se a amostra nao existir ou o hash for invalido
+# Handle a missing sample or an invalid hash
 if (-not $samplePath -or -not (Test-Path $samplePath) -or -not $hashValid) {
     $endUtc = (Get-Date).ToUniversalTime().ToString("o")
     $missingReason = if (-not $samplePath) { "file_not_found" } else { "sha256_mismatch" }
@@ -229,7 +229,7 @@ if (-not $samplePath -or -not (Test-Path $samplePath) -or -not $hashValid) {
     return [PSCustomObject]@{ RunId = $runId; Status = "launch_failed"; Outcome = "launch_failed" }
 }
 
-# 4. Resolver comando a executar
+# 4. Resolve the command to run
 $cmdExe = ""
 $cmdArgs = @()
 
@@ -256,7 +256,7 @@ switch ($cond) {
     }
 }
 
-# 5. Execucao instrumentada com amostragem periodica
+# 5. Instrumented run with periodic sampling
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 $timedOut = $false
 $controlledTermination = $false
@@ -409,7 +409,7 @@ while (-not $proc.HasExited) {
         [void]$allChildPids.Add($c)
     }
 
-    # Tenta ler modulos do processo raiz
+    # Try to read modules of the root process
     if ($loadedModules.Count -eq 0) {
         $loadedModules = Get-LoadedModulesSafe -Process $proc
     }
@@ -446,10 +446,10 @@ $endUtc = (Get-Date).ToUniversalTime().ToString("o")
 # Captura de I/O final
 $ioSnapshot = Get-ProcessIoSnapshot -Process $proc
 
-# Garantir termino completo
+# Ensure full termination
 Stop-ProcessTreeGuaranteed -RootPid $rootPid -SamplePath $samplePath
 
-# Garantir existencia dos arquivos stdout/stderr
+# Ensure stdout/stderr files exist
 if (-not (Test-Path $stdoutPath)) { Set-Content -Path $stdoutPath -Value "" -Encoding UTF8 }
 if (-not (Test-Path $stderrPath)) { Set-Content -Path $stderrPath -Value "" -Encoding UTF8 }
 
@@ -487,7 +487,7 @@ $meanCpuPercent = if ($sw.Elapsed.TotalSeconds -gt 0) {
     [Math]::Round(($finalCpuTotal / ($sw.Elapsed.TotalSeconds * 1000.0)) * 100.0, 2)
 } else { 0 }
 
-# Montar registro completo conforme run_record.schema.json
+# Build the full record according to run_record.schema.json
 $record = [ordered]@{
     schema_version = 1
     identification = [ordered]@{
@@ -613,7 +613,7 @@ $record = [ordered]@{
     }
 }
 
-# 6. Gravacao Atomica: primeiro em .tmp, depois Move-Item
+# 6. Atomic write: first to .tmp, then Move-Item
 $record | ConvertTo-Json -Depth 8 | Set-Content -Path $tempJsonPath -Encoding UTF8
 Move-Item -Path $tempJsonPath -Destination $finalJsonPath -Force
 

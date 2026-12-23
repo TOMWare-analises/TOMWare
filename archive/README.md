@@ -1,55 +1,55 @@
-# Pacotes zip — amostras e resultados
+# Zip packages — samples and results
 
-Esta pasta guarda, em zip, o que **já está neste checkout**. A extração é no Windows.
+This folder stores, as zip files, what is **already in this checkout**. Extraction is on Windows.
 
-Os zips de amostra infectada continuam com senha. A senha está em `samples\infected\password.txt`. Não execute esses arquivos fora da VM isolada.
+The infected-sample zips remain password-protected. The password is in `samples\infected\password.txt`. Do not run those files outside the isolated VM.
 
-## O que está aqui
+## What is here
 
-| Arquivo | Conteúdo |
-|---------|----------|
-| `samples/benign-17-jcvht.zip` | 17 `.exe` benignos do pacote JCVHT, os mesmos de `samples/benign/` |
-| `samples/infected-jcvht-part1.zip` | 2 zips infectados, os maiores |
-| `samples/infected-jcvht-part2.zip` | os outros 13 zips infectados e `password.txt` |
-| `results/jcvht-corpus-17-14.zip` | tabelas e PDFs de `experiment/results/corpus/` (17 benignos + 14 infectados) |
+| File | Contents |
+|------|----------|
+| `samples/benign-17.zip` | 17 benign `.exe` files, the same files as `samples/benign/` |
+| `samples/infected-part1.zip` | The 2 largest infected zips |
+| `samples/infected-part2.zip` | The other 13 infected zips and `password.txt` |
+| `results/corpus-17-14.zip` | Tables and PDFs from `experiment/results/corpus/` (17 benign + 14 infected) |
 | `results/oracles.zip` | `experiment/results/oracles/` |
 | `results/campaign-9000.zip` | `experiment/results/campaign/` |
-| `results/sample-stratum-2026-12-18.zip` | estrato de amostras copiado do host Malware em 2026-12-18. **Não** inclui o freeze N=3133 nem a escada SPEC |
-| `corpus/freeze_3133_hashes.csv` | 3133 SHA-256 do freeze (1972 benignos + 1161 malware). Só a lista de hashes |
-| `SHA256SUMS.txt` | SHA-256 de cada arquivo desta pasta |
+| `results/sample-stratum-2026-12-18.zip` | Sample stratum copied from the Malware host on 2026-12-18. It does **not** include the N=3133 freeze or the SPEC ladder |
+| `corpus/freeze_3133_hashes.csv` | 3133 freeze SHA-256 values (1972 benign + 1161 malware). Hash list only |
+| `SHA256SUMS.txt` | SHA-256 of each file in this folder |
 
-As pastas `samples/` e `experiment/results/` continuam no repositório, porque os scripts leem esses caminhos. Os zips são a cópia organizada do mesmo material.
+The `samples/` and `experiment/results/` folders stay in the repository because the scripts read those paths. The zip files are the organized copy of the same material.
 
-## O que ainda não está neste checkout
+## What is still missing from this checkout
 
-Os resultados do freeze N=3133 estão no host Malware, em `C:\Users\laert\TOMWare\vm_results\corpus_isolated` (3251 zips, última escrita em 2026-12-15). Os binários das 3161 amostras do desenho do corpus também não estão nesta máquina. Esses arquivos não foram inventados nem substituídos pelo estrato de 2026-12-18.
+The N=3133 freeze results are on the Malware host, in `C:\Users\laert\TOMWare\vm_results\corpus_isolated` (3251 zips, last write 2026-12-15). The binaries of the 3161 samples in the corpus design are also absent from this machine. Those files were not invented or replaced by the 2026-12-18 stratum.
 
-## Extrair no Windows
+## Extract on Windows
 
-Na raiz do repositório, no PowerShell:
+At the repository root, in PowerShell:
 
 ```powershell
 New-Item -ItemType Directory -Force -Path .\archive\extracted | Out-Null
-Expand-Archive -Force .\archive\samples\benign-17-jcvht.zip .\archive\extracted\benign
-Expand-Archive -Force .\archive\results\jcvht-corpus-17-14.zip .\archive\extracted\results
+Expand-Archive -Force .\archive\samples\benign-17.zip .\archive\extracted\benign
+Expand-Archive -Force .\archive\results\corpus-17-14.zip .\archive\extracted\results
 Expand-Archive -Force .\archive\results\oracles.zip .\archive\extracted\results
 Expand-Archive -Force .\archive\results\campaign-9000.zip .\archive\extracted\results
 Expand-Archive -Force .\archive\results\sample-stratum-2026-12-18.zip .\archive\extracted\sample-stratum
 ```
 
-Os dois volumes infectados:
+The two infected volumes:
 
 ```powershell
-Expand-Archive -Force .\archive\samples\infected-jcvht-part1.zip .\archive\extracted\infected-pack
-Expand-Archive -Force .\archive\samples\infected-jcvht-part2.zip .\archive\extracted\infected-pack
+Expand-Archive -Force .\archive\samples\infected-part1.zip .\archive\extracted\infected-pack
+Expand-Archive -Force .\archive\samples\infected-part2.zip .\archive\extracted\infected-pack
 ```
 
-Cada `.zip` interno continua protegido. Na VM, sem rede, extraia com 7-Zip e a senha de `password.txt`.
+Each inner `.zip` stays protected. On the VM, with no network, extract with 7-Zip and the password from `password.txt`.
 
-Conferir um hash:
+Check one hash:
 
 ```powershell
 Get-FileHash .\archive\results\oracles.zip -Algorithm SHA256
 ```
 
-O valor tem de coincidir com a linha correspondente em `archive\SHA256SUMS.txt`.
+The value must match the corresponding line in `archive\SHA256SUMS.txt`.

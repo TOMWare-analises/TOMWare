@@ -121,7 +121,7 @@ def short_evidence(cm: str, evidence: str) -> str:
             return f"PIN_: {m.group(1)} → {m.group(2)}; Pin modules → 0"
         return "PIN_: N → 0; Pin modules → 0"
     if cm == "DO":
-        ticks = re.findall(r"Ticks \+ Latencia:\s*([0-9]+(?:[.,][0-9]+)?)", text)
+        ticks = re.findall(r"Ticks \+ Latenc(?:y|ia):\s*([0-9]+(?:[.,][0-9]+)?)", text)
         if len(ticks) >= 2:
             a = ticks[0].replace(".", ",")
             b = ticks[1].replace(".", ",")

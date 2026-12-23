@@ -24,8 +24,8 @@ static inline void TomwarePrintLoopFooter(ULONGLONG t0Ms)
 {
     if (TOMWARE_LOOP_COUNT > 1) {
         const ULONGLONG elapsed = TomwareNowMs() - t0Ms;
-        printf("Iteracoes : %d\n", TOMWARE_LOOP_COUNT);
-        printf("Tempo total (ms): %llu\n", static_cast<unsigned long long>(elapsed));
+        printf("Iterations: %d\n", TOMWARE_LOOP_COUNT);
+        printf("Total time (ms): %llu\n", static_cast<unsigned long long>(elapsed));
         printf("-------------------------------\n");
     }
 }

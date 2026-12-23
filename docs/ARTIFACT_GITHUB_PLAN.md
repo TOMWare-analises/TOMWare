@@ -1,10 +1,10 @@
-# TOMWare.M — Future plan: Pin-style documentation + 4 SBSeg CTA seals
+# TOMWare.M — Future plan: Pin-style documentation + 4 artifact CTA seals
 
-**Status:** **APPLIED** (user authorized 2026-12-06). Landing + `docs/` SBSeg set written; experiment evidence retained.
+**Status:** **APPLIED** (user authorized 2026-12-06). Landing + `docs/` artifact set written; experiment evidence retained.
 
-**Goal:** make the repository usable by other scientists (clear entry, little bureaucracy), in the spirit of the [Intel Pin page](https://www.intel.com/content/www/us/en/developer/articles/tool/pin-a-dynamic-binary-instrumentation-tool.html), and aligned with the SBSeg CTA requirements (Seal D / Seal F / Seal S / Seal R).
+**Goal:** make the repository usable by other scientists (clear entry, little bureaucracy), in the spirit of the [Intel Pin page](https://www.intel.com/content/www/us/en/developer/articles/tool/pin-a-dynamic-binary-instrumentation-tool.html), and aligned with the artifact CTA requirements (Seal D / Seal F / Seal S / Seal R).
 
-**CTA reference:** [SBSeg’25 submission instructions](https://doc-artefatos.github.io/sbseg2025/subinstrucoes.html).
+**CTA reference:** artifact submission instructions for seals D, F, S, and R.
 
 ---
 
@@ -23,7 +23,7 @@ The detail lives in the *User Manual*, not on the first screen. The scientist do
 
 ---
 
-## 2. SBSeg CTA requirements (4 seals)
+## 2. Artifact CTA requirements (4 seals)
 
 | Seal | Name | Requires |
 | :--- | :--- | :--- |
@@ -51,7 +51,7 @@ The detail lives in the *User Manual*, not on the first screen. The scientist do
 
 ## 3. Current diagnosis (do not change now)
 
-- The root `README.md` already has many sections in the SBSeg spirit, but it is **heavy with the legacy campaign** (hashes `4BBC6270`, JCVHT/Access, “do not change SkewMask” warnings, two worlds mixed together).
+- The root `README.md` already has many sections in the artifact-documentation spirit, but it is **heavy with the legacy campaign** (hashes `4BBC6270`, JCVHT/Access, “do not change SkewMask” warnings, two worlds mixed together).
 - That turns a new user away and confuses the CTA.
 - The live state on `phd-v2-framework` (hybrid, `-ms` / `-mt` / `-mo`, dual-arch x64/x86, orchestrator, partial anti-VM) was still **not** the README happy path when this plan was written. The current README now carries that Windows step-by-step path.
 
@@ -60,9 +60,9 @@ The detail lives in the *User Manual*, not on the first screen. The scientist do
 ## 4. Target file organization (when authorized)
 
 ```
-README.md                 ← short, SBSeg mold, 1 happy path (Windows VM + Pin 3.28)
+README.md                 ← short, artifact mold, 1 happy path (Windows VM + Pin 3.28)
 docs/
-  SBSEG_GITHUB_PLAN.md    ← this file (plan)
+  ARTIFACT_GITHUB_PLAN.md ← this file (plan)
   GETTING_STARTED.md      ← Pin style: ~15 min to the first [✓]
   ARCHITECTURE.md         ← Pin motor vs TOMWare.M policy layer
   MODULES.md              ← -ms / -mt / -mo, knobs, coverage
@@ -109,7 +109,7 @@ JCVHT / Access campaigns: keep the evidence, but **outside** the happy path (for
 
 ## 7. Execution order (only when authorized)
 
-1. Draft the README in the SBSeg mold (replace the legacy “Reproduce” block at the top).
+1. Draft the README in the artifact mold (replace the legacy “Reproduce” block at the top).
 2. Write `docs/GETTING_STARTED.md` + `docs/CLAIMS.md`.
 3. Maps `TOMWare/README.md` + `framework/README.md` (Seal S).
 4. Archive/point old campaigns without deleting evidence.
@@ -129,4 +129,4 @@ JCVHT / Access campaigns: keep the evidence, but **outside** the happy path (for
 
 ## 9. Contact / trigger
 
-**Applied** under explicit user authorization. SBSeg landing + `docs/*` created; evidence in `experiment/results/` preserved.
+**Applied** under explicit user authorization. Artifact landing + `docs/*` created; evidence in `experiment/results/` preserved.

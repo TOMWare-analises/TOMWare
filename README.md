@@ -22,7 +22,7 @@ Research and execution are **Windows only**. The MSVC Pin kit, Visual Studio, th
 | `TOMWare/` | Pintool C++ sources (`TOMWare.vcxproj`) — [TOMWare/README.md](TOMWare/README.md) |
 | `framework/` | Hybrid orchestrator + static triage — [framework/README.md](framework/README.md) |
 | `pin/` | Unpack Intel Pin 3.28 here — [pin/README.md](pin/README.md) |
-| `docs/` | SBSeg docs (getting started, claims, architecture, modules, security, related work) |
+| `docs/` | Artifact docs (getting started, claims, architecture, modules, security, related work) |
 | `experiment/` | Oracles, protocol, **published** tables under `experiment/results/` |
 | `samples/` | Benign / infected corpus (infected: VM only) |
 | `archive/` | Zip copies of the samples and results already in this checkout |
@@ -32,7 +32,7 @@ Nested `TOMWare/TOMWare` is the VS project, not a second clone.
 
 ---
 
-## 2. Seals considered (SBSeg CTA)
+## 2. Seals considered (artifact CTA)
 
 | Seal | Scope in this artifact |
 |------|-------------------------|

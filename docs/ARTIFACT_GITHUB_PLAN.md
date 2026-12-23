@@ -1,14 +1,12 @@
-# TOMWare.M — Future plan: Pin-style documentation + 4 artifact CTA seals
+# TOMWare.M — Documentation plan
 
-**Status:** **APPLIED** (user authorized 2026-12-06). Landing + `docs/` artifact set written; experiment evidence retained.
+**Status:** applied. The landing page and the `docs/` set are written. Experiment evidence is retained.
 
-**Goal:** make the repository usable by other scientists (clear entry, little bureaucracy), in the spirit of the [Intel Pin page](https://www.intel.com/content/www/us/en/developer/articles/tool/pin-a-dynamic-binary-instrumentation-tool.html), and aligned with the artifact CTA requirements (Seal D / Seal F / Seal S / Seal R).
-
-**CTA reference:** artifact submission instructions for seals D, F, S, and R.
+**Goal:** make the repository usable by other scientists, with a short entry and the detail in `docs/`, in the spirit of the [Intel Pin page](https://www.intel.com/content/www/us/en/developer/articles/tool/pin-a-dynamic-binary-instrumentation-tool.html).
 
 ---
 
-## 1. Pin mental model (what to copy)
+## 1. Pin mental model
 
 The Pin landing page is short:
 
@@ -19,114 +17,85 @@ The Pin landing page is short:
 5. Tutorials
 6. Support
 
-The detail lives in the *User Manual*, not on the first screen. The scientist does not give up in the README.
+The detail lives in the user manual, not on the first screen.
 
 ---
 
-## 2. Artifact CTA requirements (4 seals)
+## 2. Documentation checks
 
-| Seal | Name | Requires |
-| :--- | :--- | :--- |
-| **D** | Available | Stable repo + README with **all** minimum sections |
-| **F** | Functional | Dependencies, versions, environment, install, **1 minimal test** |
-| **S** | Sustainable | Modular code + minimum docs (files/functions/APIs) + claims locatable in the artifact |
-| **R** | Reproducible | Steps/scripts for the paper’s **main claims** (expected time and resources) |
+| Check | Requires |
+| :--- | :--- |
+| **Available** | Stable repo and a README with the sections below |
+| **Runnable** | Dependencies, versions, environment, install, and one minimal test |
+| **Documented sources** | Modular code, a file map, and claims that can be found in the repository |
+| **Claims** | Steps and scripts for the paper’s main claims, with the measured time and resources |
 
-### Required README.md sections (in this order)
+### README sections, in this order
 
-1. Title + summary (artifact goal + paper title/abstract)
-2. README structure / repository organization
-3. Seals considered
-4. Basic information (HW/SW environment)
-5. Dependencies (explicit versions)
-6. Security concerns
+1. Title and summary
+2. Repository organization
+3. Documentation checks
+4. Basic information
+5. Dependencies
+6. Security
 7. Installation
 8. Minimal test
-9. Experiments (one subsection per claim)
-10. LICENSE
+9. Experiments
+10. License
 
-**CTA note:** validate on a clean VM following *only* the README before submission.
-
----
-
-## 3. Current diagnosis (do not change now)
-
-- The root `README.md` already has many sections in the artifact-documentation spirit, but it is **heavy with the legacy campaign** (hashes `4BBC6270`, JCVHT/Access, “do not change SkewMask” warnings, two worlds mixed together).
-- That turns a new user away and confuses the CTA.
-- The live state on `phd-v2-framework` (hybrid, `-ms` / `-mt` / `-mo`, dual-arch x64/x86, orchestrator, partial anti-VM) was still **not** the README happy path when this plan was written. The current README now carries that Windows step-by-step path.
+Validate a clean Windows VM by following only the README before a public release.
 
 ---
 
-## 4. Target file organization (when authorized)
+## 3. Current state
+
+- The root `README.md` carries the Windows step-by-step path for the hybrid framework.
+- Legacy campaign hashes and JCVHT / Access tables stay below that path, in the experiments section.
+- `phd-v2-framework` is the framework branch. `main` on `TOMWare` is the older campaign tree and does not contain `framework/`.
+
+---
+
+## 4. File organization
 
 ```
-README.md                 ← short, artifact mold, 1 happy path (Windows VM + Pin 3.28)
+README.md                 ← Windows happy path
 docs/
-  ARTIFACT_GITHUB_PLAN.md ← this file (plan)
-  GETTING_STARTED.md      ← Pin style: ~15 min to the first [✓]
+  ARTIFACT_GITHUB_PLAN.md ← this plan
+  GETTING_STARTED.md      ← first run
   ARCHITECTURE.md         ← Pin motor vs TOMWare.M policy layer
-  MODULES.md              ← -ms / -mt / -mo, knobs, coverage
-  EXPERIMENT_PROTOCOL.md  ← A/B native Pin vs Pin+policy; time/memory; channel checklist
-  CLAIMS.md               ← paper claims ↔ command ↔ expected result (Seal R)
-  RELATED_WORK.md         ← pinVMShield, Arancino, Park & Park
-  SECURITY.md             ← isolated VM, AV, AMSI ≠ anti-DBI, infected samples
-TOMWare/README.md         ← map of the .cpp files (Seal S), without repeating the root
-framework/README.md       ← orchestrator + static triage
-experiment/README.md      ← live protocol; old campaigns pointed to as legacy
+  MODULES.md              ← -ms / -mt / -mo
+  CLAIMS.md               ← paper claims, command, expected result
+  RELATED_WORK.md
+  SECURITY.md
+TOMWare/README.md         ← map of the .cpp files
+framework/README.md       ← orchestrator and static triage
+experiment/README.md      ← live protocol; old campaigns marked as legacy
 ```
 
-JCVHT / Access campaigns: keep the evidence, but **outside** the happy path (for example `docs/legacy/` or a “Historical results” section).
+---
+
+## 5. README content
+
+1. One sentence: pintool plus hybrid orchestrator on Intel Pin, Windows x64/x86.
+2. Install: Pin 3.28, `TOMWare.dll` / `TOMWare32.dll`, Python 3.
+3. Minimal test: `tomware_orchestrator.py` on `EvasiveMalwareSim.exe`.
+4. Experiments: each claim has a command and an expected result.
+5. Security: isolated lab; malware only offline; AMSI/AV is outside the 19 techniques.
+6. Numbers in the README: only what a run or CI measured.
 
 ---
 
-## 5. “Less bureaucratic” README content (message draft)
-
-1. **One sentence:** pintool + hybrid orchestrator on Intel Pin for anti-DBI transparency (19 techniques) and partial anti-VM, Windows x64/x86.
-2. **Seals:** D+F+S+R (when requested).
-3. **Install:** Pin 3.28 + `TOMWare.dll` / `TOMWare32.dll` (CI or build) + Python 3 — no campaign SHA at the top.
-4. **Minimal test (Seal F):** `tomware_orchestrator.py` on `EvasiveMalwareSim` / `EvasiveMalwareSim32` → A/B + overhead in the terminal.
-5. **Experiments (Seal R):** 3–5 claims, each with a command, time, and expected result. Candidate examples:
-   - `19/19` transparent with `-da` (x64 and x86)
-   - orthogonality `-ms` / `-mt` / `-mo`
-   - `0%` FP on benign samples (`CallerAttribution`)
-   - automatic dual-arch
-   - real overhead, native Pin vs TOMWare.M (time + memory)
-6. **Security:** isolated lab; real malware only offline; AMSI/AV ≠ verdict of the 19 techniques.
-7. **Legacy:** link to old campaigns, not mixed into the happy path.
-8. **Numbers in the README:** only what CI/VM measured — never invent.
-
----
-
-## 6. Principles (do not bloat GitHub)
+## 6. Principles
 
 - Short landing; depth in `docs/`.
-- One happy path; advanced use optional.
-- Release with binaries when publishing (analogous to Pin “Download”).
-- Do not mix v1 knobs (`-dd`/`-dp`/…) with v2 (`-ms`/`-mt`/`-mo`) in the same table without a legend.
-- Fixed concepts to document: **motor (Pin)** vs **policy layer (TOMWare.M)** vs **orchestration (`tomware_orchestrator.py`)**.
+- One happy path.
+- Do not mix v1 knobs with v2 knobs in the same table without a legend.
+- Document the motor (Pin), the policy layer (TOMWare.M), and the orchestrator separately.
 
 ---
 
-## 7. Execution order (only when authorized)
+## 7. Concepts
 
-1. Draft the README in the artifact mold (replace the legacy “Reproduce” block at the top).
-2. Write `docs/GETTING_STARTED.md` + `docs/CLAIMS.md`.
-3. Maps `TOMWare/README.md` + `framework/README.md` (Seal S).
-4. Archive/point old campaigns without deleting evidence.
-5. GitHub tag/release + test on a **clean VM using only the README**.
-6. (Optional) CTA appendix if there is a private resource (VM snapshot, Drive, etc.).
-
----
-
-## 8. Concepts already agreed (for the future docs)
-
-- **Policy layer:** decides what to hide / pass / record; it is not a second motor.
-- **A/B protocol:** Round 1 native Pin; Round 2 Pin + policy; record time, memory, exit, JSON, channel, cause of death (evasion vs AV).
-- **Channel checklist** (malware ↔ VM): CPUID, WinAPI, syscall, SMBIOS/firmware, WMI/MAC, ETW/AMSI, Heaven’s Gate — covered vs measured vs out of scope.
-- **AMSI:** outside anti-DBI scope; external interference is noted, not mixed with the 19 techniques.
-
----
-
-## 9. Contact / trigger
-
-**Applied** under explicit user authorization. Artifact landing + `docs/*` created; evidence in `experiment/results/` preserved.
+- **Policy layer:** decides what to hide, pass, or record.
+- **A/B protocol:** round 1 is Pin with modules off; round 2 is Pin plus the policy.
+- **AMSI:** outside anti-DBI scope.

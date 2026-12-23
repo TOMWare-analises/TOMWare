@@ -32,14 +32,14 @@ Nested `TOMWare/TOMWare` is the VS project, not a second clone.
 
 ---
 
-## 2. Seals considered (artifact CTA)
+## 2. Documentation checks
 
-| Seal | Scope in this artifact |
-|------|-------------------------|
-| **D** | Stable repo + this README section order |
-| **F** | Dependencies, install, [minimal test](#7-minimal-test) |
-| **S** | Modular sources + [TOMWare/README.md](TOMWare/README.md), [docs/MODULES.md](docs/MODULES.md) |
-| **R** | Claims ↔ commands in [docs/CLAIMS.md](docs/CLAIMS.md) |
+| Check | Scope in this repository |
+|-------|--------------------------|
+| **Available** | Stable repo + this README section order |
+| **Runnable** | Dependencies, install, [minimal test](#7-minimal-test) |
+| **Documented sources** | Modular sources + [TOMWare/README.md](TOMWare/README.md), [docs/MODULES.md](docs/MODULES.md) |
+| **Claims** | Claims and commands in [docs/CLAIMS.md](docs/CLAIMS.md) |
 
 ---
 
@@ -134,6 +134,13 @@ git clone -b phd-v2-framework https://github.com/TOMWare-analises/TOMWare.git
 cd TOMWare
 ```
 
+Until that framework branch contains this Windows guide, clone the branch that does:
+
+```powershell
+git clone -b cursor/english-repository-e2ba https://github.com/TOMWare-analises/TOMWare.git
+cd TOMWare
+```
+
 Confirm that the orchestrator is in the tree:
 
 ```powershell
@@ -161,7 +168,7 @@ In PowerShell:
 py -3 --version
 ```
 
-If `py` is missing, use `python --version`. Later steps use `py -3`. The orchestrator uses only the standard library. There is no required `requirements.txt`. Install Python 3 for Windows if neither command responds.
+If `py` is missing, use `python --version`. Later steps use `py -3`. The orchestrator and the static triage use only the standard library. `requirements.txt` lists optional packages for the analysis scripts. Install Python 3 for Windows if neither command responds.
 
 ### Step 4 — Build `TOMWare.dll` (x64)
 
@@ -225,6 +232,14 @@ cl /O2 /MD /Oi- /EHsc /W3 /nologo experiment\apps\src\TestTaxonomySuite\TestTaxo
 At the repository root:
 
 ```powershell
+.\scripts\Test-FrameworkReady.ps1
+```
+
+The script must finish with `Preflight passed`. If it reports a missing file, the orchestrator stops with exit code 2.
+
+A shorter manual check is:
+
+```powershell
 @(
   ".\pin\pin.exe",
   ".\x64\Release\TOMWare.dll",
@@ -233,7 +248,15 @@ At the repository root:
 ) | ForEach-Object { "$_ -> $(Test-Path $_)" }
 ```
 
-All four must print `True`. If any prints `False`, the orchestrator stops at run step 1 with exit code 2.
+All four must print `True`.
+
+To build the DLL and the oracles from one script, after Pin is unpacked:
+
+```powershell
+.\scripts\Build-Framework.ps1
+```
+
+Run that script from the **x64 Native Tools Command Prompt for VS 2022** if you also want it to compile `EvasiveMalwareSim.exe`. Add `-IncludeX86` when you need `TOMWare32.dll`.
 
 Alternative to a local build: workflow `.github/workflows/build-and-validate-v2.yml` publishes artifact `tomware-v2-win64-artifacts` with both DLLs and the built oracles. Copy `TOMWare.dll` to `x64\Release\` and `EvasiveMalwareSim.exe` to `experiment\apps\oracles\`.
 
@@ -348,15 +371,23 @@ Do not run `samples/infected/` on a host with network access. On the isolated VM
 4. If a round exceeds the default 30 seconds, repeat with a larger `--timeout` and record the value used.
 5. Copy `hybrid_results\` out of the VM **before** restoring the snapshot.
 
-Versioned benign sample, example path:
+Versioned benign sample. This file is the x64 binary in `samples\benign\`. The other 16 files in that folder are x86 and need `TOMWare32.dll` from step 5:
 
 ```powershell
 py -3 .\framework\tomware_orchestrator.py `
-  --sample .\samples\benign\4D6937E8D7D58CD1D9224A11E48549A08505836EFABD6FED17A67D42466265BB.exe `
+  --sample .\samples\benign\FAEC71CBEC895076A56FEF148474EF9E32DEC8B4FB13DB771A71CB205BE2665F.exe `
   --pin .\pin\pin.exe `
   --tomware-dll .\x64\Release\TOMWare.dll `
   --out-dir .\hybrid_results
 ```
+
+Check the architecture before a run:
+
+```powershell
+.\scripts\Test-FrameworkReady.ps1 -Sample .\samples\benign\4D6937E8D7D58CD1D9224A11E48549A08505836EFABD6FED17A67D42466265BB.exe
+```
+
+That second sample is x86. The preflight fails until `x86\Release\TOMWare32.dll` exists.
 
 The already published JCVHT and Access campaign tables remain in `experiment\results\`. They are not the output of this orchestrator. Do not mix those cells with a new `*_hybrid_report.json`.
 

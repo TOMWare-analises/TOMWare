@@ -22,13 +22,13 @@ x86\Release\TOMWare32.dll    ← 32-bit pintool (from Win32 Release / CI)
 
 CI workflow: `.github/workflows/build-and-validate-v2.yml` (uploads both DLLs).
 
-`EvasiveMalwareSim.exe` is **not** in git. From the **x64 Native Tools Command Prompt**, at the repo root:
+Unpack Pin before the build. `EvasiveMalwareSim.exe` is **not** in git. From the **x64 Native Tools Command Prompt**, at the repo root:
 
 ```bat
 cl /O2 /MD /Oi- /EHsc /W3 /nologo experiment\apps\src\EvasiveMalwareSim\EvasiveMalwareSim.cpp /Fe:experiment\apps\oracles\EvasiveMalwareSim.exe /link psapi.lib winmm.lib advapi32.lib iphlpapi.lib
 ```
 
-Full order (clone, Pin, build, first run, output files): root [README.md](../README.md#how-to-run-the-framework-step-by-step).
+After the files exist, check them with `.\scripts\Test-FrameworkReady.ps1`. Full order (clone, Pin, build, first run, output files): root [README.md](../README.md#how-to-run-the-framework-step-by-step).
 
 ## 3. First A/B run (orchestrator)
 

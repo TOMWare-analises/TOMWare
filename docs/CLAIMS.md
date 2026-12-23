@@ -1,4 +1,4 @@
-# Claims (SeloR)
+# Claims
 
 Map of principal claims → command → expected result. Numbers below are **CI / protocol gates**, not invented manuscript cells. Full workflow: `.github/workflows/build-and-validate-v2.yml`.
 
@@ -32,7 +32,7 @@ Map of principal claims → command → expected result. Numbers below are **CI 
 | | |
 |--|--|
 | **Claim** | Real benign PEs under `-da -mc` attribute **zero** target-evasion calls (system noise may be non-zero). |
-| **Command** | `.\pin\pin.exe -t .\x64\Release\TOMWare.dll -da -mc -mcf benign_<tag>_events.json -q -- .\samples\benign\<hash>.exe` (CI checks first 5 under `samples/benign/`). |
+| **Command** | `.\pin\pin.exe -t .\x64\Release\TOMWare.dll -da -mc -mcf benign_<tag>_events.json -q -- .\samples\benign\<hash>.exe` (CI checks the first 5 under `samples/benign/`). Sixteen of the 17 files in `samples/benign/` are x86. For those, pass `.\x86\Release\TOMWare32.dll`. The x64 file is `FAEC71CBEC895076A56FEF148474EF9E32DEC8B4FB13DB771A71CB205BE2665F.exe`. |
 | **Expected** | `evasion_verdict.total_target_evasion_calls=0` in each `benign_*_events.json`. |
 
 ---
@@ -52,7 +52,7 @@ Map of principal claims → command → expected result. Numbers below are **CI 
 | | |
 |--|--|
 | **Claim** | Orchestrator reports lab wall-clock and peak working set for Round 1 (Pin, modules off) vs Round 2 (Pin + policy). |
-| **Command** | Any `tomware_orchestrator.py` run; read terminal `[OVERHEAD REAL]` and `overhead_wall_clock` in `*_hybrid_report.json`. |
+| **Command** | Any `tomware_orchestrator.py` run; read the terminal line `[REAL OVERHEAD: Native Pin vs TOMWare.M]` and `overhead_wall_clock` in `*_hybrid_report.json`. |
 | **Expected** | Both rounds finish (or timeout consistently); deltas printed. **Do not** invent ms/MB here — record what your run prints. Note: wall-clock ≠ virtual clock seen by the sample under `-mo`. |
 
 ---
@@ -62,7 +62,7 @@ Map of principal claims → command → expected result. Numbers below are **CI 
 | | |
 |--|--|
 | **Claim** | Anti-VM is **distributed** under Transp-Structural (`-ms`), not a fourth module. CPUID clears under `-ms` alone; registry / SMBIOS clear under `-da` (and structural policy). MAC OUI scrub is the same `-ms` surface. **WMI deferred.** |
-| **Command** | `python .\framework\tomware_orchestrator.py --sample .\experiment\apps\oracles\EvasiveMalwareSim.exe --sample-args="--profile antivm" --pin .\pin\pin.exe --tomware-dll .\x64\Release\TOMWare.dll --modules="Transp-Structural" --out-dir .\hybrid_results` |
+| **Command** | `py -3 .\framework\tomware_orchestrator.py --sample .\experiment\apps\oracles\EvasiveMalwareSim.exe --sample-args="--profile antivm" --pin .\pin\pin.exe --tomware-dll .\x64\Release\TOMWare.dll --modules="Transp-Structural" --out-dir .\hybrid_results` |
 | **Also** | Full clear: Pin with `-da` on `--profile antivm` (CI: Pin ≥1 failed gate; TOMWare remaining = 0). |
 | **Expected** | `CPUID_*` cleared under `-ms`. Under `-da`, antivm `FAILED_GATES=0` / `PAYLOAD_EXECUTED=true` on a hypervisor guest. |
 

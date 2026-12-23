@@ -1,4 +1,7 @@
-# Python dependencies for TOMWare experimental analysis and validation scripts
+# Optional packages for analysis and validation scripts.
+# framework/tomware_orchestrator.py and framework/tomware_static_triage.py
+# use only the Python standard library. Do not install this file to run the
+# first hybrid test in README.md.
 numpy>=1.24.0
 pandas>=2.0.0
 scipy>=1.10.0

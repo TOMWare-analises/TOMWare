@@ -50,7 +50,7 @@ Validate a clean Windows VM by following only the README before a public release
 ## 3. Current state
 
 - The root `README.md` carries the Windows step-by-step path for the hybrid framework.
-- Legacy campaign hashes and JCVHT / Access tables stay below that path, in the experiments section.
+- Legacy campaign hashes and 31-PE / Access tables stay below that path, in the experiments section.
 - `phd-v2-framework` is the framework branch. `main` on `TOMWare` is the older campaign tree and does not contain `framework/`.
 
 ---

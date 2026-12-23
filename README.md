@@ -7,7 +7,7 @@ Repositories:
 - Hybrid tree: [https://github.com/TOMWare-analises/tomware-hibrid](https://github.com/TOMWare-analises/tomware-hibrid) (default branch `main`)
 - Development tree: [https://github.com/TOMWare-analises/TOMWare](https://github.com/TOMWare-analises/TOMWare) (framework branch `phd-v2-framework`)
 
-This README is the hybrid-framework guide. On `TOMWare`, branch `main` is the older tree (JCVHT / Access campaigns) and does **not** contain `framework/`.
+This README is the hybrid-framework guide. On `TOMWare`, branch `main` is the older tree (31-PE / Access campaigns) and does **not** contain `framework/`.
 
 Research and execution are **Windows only**. The MSVC Pin kit, Visual Studio, the DLLs, and the `.exe` files do not run on Linux or macOS. Use Windows 10/11 x64, preferably the lab VM.
 
@@ -389,13 +389,13 @@ Check the architecture before a run:
 
 That second sample is x86. The preflight fails until `x86\Release\TOMWare32.dll` exists.
 
-The already published JCVHT and Access campaign tables remain in `experiment\results\`. They are not the output of this orchestrator. Do not mix those cells with a new `*_hybrid_report.json`.
+The already published 31-PE and Access campaign tables remain in `experiment\results\`. They are not the output of this orchestrator. Do not mix those cells with a new `*_hybrid_report.json`.
 
 ### Zip packages
 
 Samples and results from this checkout are organized in [`archive/`](archive/README.md):
 
-* `archive/samples/` — JCVHT benign files and the infected zips, in two volumes
+* `archive/samples/` — 31-PE benign files and the infected zips, in two volumes
 * `archive/results/` — 17+14 corpus, oracles, the 9,000-run campaign, and the 2026-12-18 sample stratum
 * `archive/corpus/freeze_3133_hashes.csv` — freeze hash list
 * `archive/SHA256SUMS.txt` — package hashes
@@ -412,7 +412,7 @@ Related work (pinVMShield, Park & Park, Arancino BLOQUEIO): [docs/RELATED_WORK.m
 
 ### Legacy campaigns
 
-Historical JCVHT / Access measured tables remain under [`experiment/results/`](experiment/results/). Campaign DLL SHA-256 prefix **`4BBC6270`** (not in git). **Do not change** `SkewMask.cpp`. Do not mix 31-PE / 10 s cells with the 100-PE / 9,000-run campaign. See [`experiment/README.md`](experiment/README.md).
+Historical 31-PE / Access measured tables remain under [`experiment/results/`](experiment/results/). Campaign DLL SHA-256 prefix **`4BBC6270`** (not in git). **Do not change** `SkewMask.cpp`. Do not mix 31-PE / 10 s cells with the 100-PE / 9,000-run campaign. See [`experiment/README.md`](experiment/README.md).
 
 ---
 
